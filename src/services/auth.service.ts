@@ -10,6 +10,8 @@ export interface AuthContext {
   /** For a browser session: which one, and whether it was signed in on this computer or a paired device. */
   sessionId?: string;
   sessionFrom?: 'local' | 'network';
+  /** For receipts: the key's label or the device's name, when it has one. */
+  clientName?: string | null;
 }
 
 export class AuthService {
@@ -18,6 +20,6 @@ export class AuthService {
   /** Hash first, then look up by hash: no raw-key comparison happens in app code. */
   async authenticate(rawKey: string): Promise<AuthContext | null> {
     const row = await this.keys.findActiveByHash(sha256(rawKey));
-    return row ? { userId: row.userId, keyId: row.id } : null;
+    return row ? { userId: row.userId, keyId: row.id, clientName: row.label } : null;
   }
 }

@@ -26,7 +26,7 @@ export interface UsersStore {
 export interface ApiKeysStore {
   create(userId: string, keyHash: string, label?: string): Promise<ApiKey>;
   /** Looks up by hash only; revoked keys are never returned. */
-  findActiveByHash(keyHash: string): Promise<{ id: string; userId: string } | null>;
+  findActiveByHash(keyHash: string): Promise<{ id: string; userId: string; label: string | null } | null>;
   /** True if the key was active and is now revoked. */
   revoke(id: string): Promise<boolean>;
   /** All keys of one user, revoked ones included, oldest first. */
@@ -71,6 +71,8 @@ export interface GenerationsStore {
   recent(userId: string, limit: number, since?: Date): Promise<RecentGeneration[]>;
   /** Every generation of one user, oldest first. */
   listByUser(userId: string): Promise<Generation[]>;
+  /** The generations that produced these messages (for their privacy receipts), one user only. */
+  forMessages(userId: string, messageIds: string[]): Promise<Generation[]>;
 }
 
 /**
@@ -107,7 +109,7 @@ export interface WebSessionsStore {
   findActiveSession(
     tokenHash: string,
     now: Date,
-  ): Promise<{ id: string; userId: string; lastSeenAt: Date; createdFrom: SessionOrigin } | null>;
+  ): Promise<{ id: string; userId: string; lastSeenAt: Date; createdFrom: SessionOrigin; deviceName: string | null } | null>;
   /** Records use and moves the idle expiry forward. */
   touchSession(id: string, now: Date, expiresAt: Date): Promise<void>;
   /** True if the session was active and is now revoked. */

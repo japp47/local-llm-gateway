@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- **Privacy receipt under every answer.** "🔒 On this computer · llama3.2:3b"; tap it for
+  where the answer was made, the exact model file, what was sent (this question and earlier
+  messages from the same chat, nothing else), which device or key asked, and where it is
+  saved. **Copy receipt** gives it as text. `llm chat` prints it after each answer; the API
+  returns it in `meta` and on transcript messages.
+- **Ollama cloud models are blocked by default.** Models like `gemma4:cloud` send the
+  message to ollama.com through the local Ollama. They are now hidden and refused, with a
+  plain explanation; `CLOUD_MODELS=allow` turns them on, and their receipts say so.
+- `llm doctor` has a privacy check: where messages are answered, blocked cloud models.
+- Fixed: an answer could stop early and be saved as complete. Node's fetch cancels the body
+  of a Response once it is garbage-collected; the Ollama provider kept only the body.
+
 ## 0.3.0 (2026-11-25)
 
 - **Use it from your phone, no app.** `llm phone` (or **Phones & devices** in the page on

@@ -30,6 +30,10 @@ const Env = z.object({
   WEB_HOSTS: optionalString,
   // 'wifi': single-user mode also listens on the local network, for paired phones (llm start --phone).
   PHONE_ACCESS: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['off', 'wifi']).default('off')),
+  // Ollama cloud models (e.g. gemma4:cloud) send the message to ollama.com. 'block' (default):
+  // hidden and refused, so nothing leaves the computer by accident. 'allow': usable, and
+  // their privacy receipts say where the message went.
+  CLOUD_MODELS: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['block', 'allow']).default('block')),
 });
 
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -64,6 +68,7 @@ export function createConfig(env: Env = process.env) {
     models: {
       allowed: e.ALLOWED_MODELS ? list(e.ALLOWED_MODELS) : fallback ? [fallback] : undefined,
       defaultModel: e.DEFAULT_MODEL ?? fallback,
+      allowCloud: e.CLOUD_MODELS === 'allow',
     },
   };
 }

@@ -154,3 +154,41 @@ describe('ModelsService discovering from Ollama (single-user mode)', () => {
     expect(err).toMatchObject({ status: 503, code: 'no_model_installed', hint: 'Run: ollama pull qwen3:8b' });
   });
 });
+
+describe('Ollama cloud models (CLOUD_MODELS)', () => {
+  const cloudByTag: InstalledModel = { name: 'gemma4:cloud', sizeBytes: 400, capabilities: ['completion'] };
+  const cloudByHost: InstalledModel = { name: 'big:latest', sizeBytes: 400, capabilities: ['completion'], remoteHost: 'https://ollama.com:443' };
+
+  it('blocked by default: hidden from the list, never picked, refused with a plain reason', async () => {
+    const models = discovered(source([llama, cloudByTag, cloudByHost]));
+    expect((await models.list()).map((m) => m.id)).toEqual(['llama3.2:3b']);
+    expect((await models.getDefault()).id).toBe('llama3.2:3b');
+    for (const name of ['gemma4:cloud', 'big:latest']) {
+      const err = await rejection(models.check(name));
+      expect(err).toMatchObject({ status: 403, code: 'cloud_model_blocked' });
+      expect(err.hint).toContain('CLOUD_MODELS=allow');
+    }
+    expect(await models.cloudModels()).toEqual(['gemma4:cloud', 'big:latest']);
+  });
+
+  it('blocked even when the fixed list (ALLOWED_MODELS) names one', async () => {
+    const models = fixed(['fake-model', 'gemma4:cloud'], 'fake-model');
+    expect((await models.list()).map((m) => m.id)).toEqual(['fake-model']);
+    expect(await rejection(models.check('gemma4:cloud'))).toMatchObject({ code: 'cloud_model_blocked' });
+  });
+
+  it('allowed with CLOUD_MODELS=allow', async () => {
+    const models = discovered(source([llama, cloudByTag]), { allowCloud: true });
+    expect((await models.list()).map((m) => m.id)).toContain('gemma4:cloud');
+    await models.check('gemma4:cloud');
+  });
+
+  it('describes a model for its receipt: digest and remote host, best effort', async () => {
+    const src = source([{ ...llama, digest: 'sha256:abc' }, cloudByHost]);
+    const models = discovered(src, { allowCloud: true });
+    expect(await models.describe('llama3.2:3b')).toEqual({ digest: 'sha256:abc', remoteHost: undefined });
+    expect(await models.describe('big')).toEqual({ digest: undefined, remoteHost: 'https://ollama.com:443' });
+    src.down = true;
+    expect(await discovered(src).describe('llama3.2:3b')).toEqual({}); // Ollama down: unknown, never an error
+  });
+});

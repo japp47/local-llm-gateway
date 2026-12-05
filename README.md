@@ -81,6 +81,19 @@ llm phone --browser   # the same QR code on a web page, if the terminal one won'
   page on the computer. It is signed out at once. A phone can never pair other phones.
 - The computer has to be awake and running the assistant.
 
+### How do I know it's private?
+
+Every answer shows a **privacy receipt**: one line under it, e.g. "🔒 On this computer ·
+llama3.2:3b". Tap it to see where the answer was made, which model file, what was sent
+(this question and earlier messages from the same chat, nothing else), which device asked,
+and where it is saved. **Copy receipt** gives you the same as text, for an email or a
+client's file. `llm chat` prints the same line after each answer.
+
+The receipt only states what the assistant checked itself, about that message. Ollama's
+"cloud models" (names ending in `:cloud`) would send your message to ollama.com, so they are
+**blocked** unless you start the assistant with `CLOUD_MODELS=allow`; their receipts then
+say "Sent to ollama.com". `llm doctor` shows a privacy check too.
+
 ### Where your data is
 
 Everything is in one folder: `~/Library/Application Support/llm-gateway` on macOS

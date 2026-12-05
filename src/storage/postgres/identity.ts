@@ -31,9 +31,9 @@ export class PgApiKeysStore implements ApiKeysStore {
     return row!;
   }
 
-  async findActiveByHash(keyHash: string): Promise<{ id: string; userId: string } | null> {
+  async findActiveByHash(keyHash: string): Promise<{ id: string; userId: string; label: string | null } | null> {
     const [row] = await this.db
-      .select({ id: apiKeys.id, userId: apiKeys.userId })
+      .select({ id: apiKeys.id, userId: apiKeys.userId, label: apiKeys.label })
       .from(apiKeys)
       .where(and(eq(apiKeys.keyHash, keyHash), isNull(apiKeys.revokedAt)))
       .limit(1);

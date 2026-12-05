@@ -36,7 +36,13 @@ export class PgWebSessionsStore implements WebSessionsStore {
 
   async findActiveSession(tokenHash: string, now: Date) {
     const [row] = await this.db
-      .select({ id: webSessions.id, userId: webSessions.userId, lastSeenAt: webSessions.lastSeenAt, createdFrom: webSessions.createdFrom })
+      .select({
+        id: webSessions.id,
+        userId: webSessions.userId,
+        lastSeenAt: webSessions.lastSeenAt,
+        createdFrom: webSessions.createdFrom,
+        deviceName: webSessions.deviceName,
+      })
       .from(webSessions)
       .where(and(eq(webSessions.tokenHash, tokenHash), isNull(webSessions.revokedAt), gt(webSessions.expiresAt, now)))
       .limit(1);

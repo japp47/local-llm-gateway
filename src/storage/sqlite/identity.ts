@@ -27,10 +27,10 @@ export class SqliteApiKeysStore implements ApiKeysStore {
     return this.db.insert(apiKeys).values({ userId, keyHash, label }).returning().get();
   }
 
-  async findActiveByHash(keyHash: string): Promise<{ id: string; userId: string } | null> {
+  async findActiveByHash(keyHash: string): Promise<{ id: string; userId: string; label: string | null } | null> {
     return (
       this.db
-        .select({ id: apiKeys.id, userId: apiKeys.userId })
+        .select({ id: apiKeys.id, userId: apiKeys.userId, label: apiKeys.label })
         .from(apiKeys)
         .where(and(eq(apiKeys.keyHash, keyHash), isNull(apiKeys.revokedAt)))
         .get() ?? null

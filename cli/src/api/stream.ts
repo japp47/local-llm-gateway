@@ -1,5 +1,5 @@
 import { SseParser } from '../sse.js';
-import type { StreamHandlers, StreamMeta, StreamResult } from './types.js';
+import type { Receipt, StreamHandlers, StreamMeta, StreamResult } from './types.js';
 
 type JsonObject = Record<string, unknown>;
 
@@ -128,5 +128,15 @@ function parseStreamMeta(data: JsonObject): StreamMeta {
     contextUsed: requiredNumber(data, 'contextUsed', 'meta'),
     contextBudget: requiredNumber(data, 'contextBudget', 'meta'),
     droppedMessages: requiredNumber(data, 'droppedMessages', 'meta'),
+    receipt: parseReceipt(data.receipt),
   };
+}
+
+/** Lenient: an older or newer gateway may send no receipt, or more fields; never fail the answer over it. */
+function parseReceipt(value: unknown): Receipt | null {
+  if (!value || typeof value !== 'object') return null;
+  const r = value as Record<string, unknown>;
+  if (!['this_computer', 'your_network', 'internet'].includes(r.where as string)) return null;
+  if (typeof r.host !== 'string' || typeof r.model !== 'string' || typeof r.sentMessages !== 'number') return null;
+  return value as Receipt;
 }

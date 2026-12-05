@@ -122,6 +122,11 @@ modes (`test:int` and `test:int:sqlite`); `bash scripts/e2e.sh` for anything end
   (`llm start --phone`) makes single-user mode listen on 0.0.0.0 (`listenHost` in
   `config.ts`); a single-user network guard in `app.ts` allows only `/`, `/assets/*`,
   `/web/session`, `/v1/*`, `/healthz` from the network. CLI: `llm phone`, `llm devices`.
+- Privacy receipt (`docs/specs/privacy-receipt.md`, `services/receipt.ts`): each generation
+  row stores `location` (this_computer | your_network | internet, from `OLLAMA_URL` and the
+  model), `endpoint_host`, `model_digest`, `sent_messages`, `dropped_messages`, `client_kind`,
+  `client_name`; `meta.receipt` and transcript messages return it. Claim only what the code
+  checks. Ollama cloud models (`:cloud`, `remote_host`) are refused unless `CLOUD_MODELS=allow`.
 - CLI: `cli/src/config.ts` (profiles and precedence: env > active profile > legacy flat
   keys), `commands/`, `api/client.ts`. Config file path: `llm config path`.
 
@@ -183,8 +188,8 @@ Phases:
   tests, CI runs CLI checks).
 - 1 One-click app (IN PROGRESS: 1a DONE, gate passed 2026-11-20). Next, in order and not
   waiting for the wedge: npm package (done, 0.1.x), web chat page (done, 0.2.0), phone
-  access v1 (done, 0.3.0; real-phone/Tailscale check pending). USP thinking:
-  `docs/research/usp.md` (privacy receipt next is cheap).
+  access v1 (done, 0.3.0; real-phone/Tailscale check pending), privacy receipt (done,
+  0.4.0, `docs/specs/privacy-receipt.md`). USP thinking: `docs/research/usp.md`.
   Surveys point to wedge B (small professional firms); interviews with CAs to confirm. 1a single-user engine: SQLite (better-sqlite3, decided by spike) and in-process rate
   limiting instead of Postgres/Redis, zero-config first run, model auto-picked by RAM,
   `llm doctor` diagnostics, tested `llm backup`/`llm restore`, OpenAPI from zod schemas,

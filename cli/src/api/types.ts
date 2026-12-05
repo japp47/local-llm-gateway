@@ -68,6 +68,23 @@ export interface StreamMeta {
   contextUsed: number;
   contextBudget: number;
   droppedMessages: number;
+  /** Privacy receipt (gateway 0.4+); absent from older gateways. */
+  receipt?: Receipt | null;
+}
+
+/** Where an answer was made, what was sent there, who asked (see the gateway's Receipt schema). */
+export interface Receipt {
+  where: 'this_computer' | 'your_network' | 'internet';
+  host: string;
+  provider: string;
+  model: string;
+  modelDigest: string | null;
+  sentMessages: number;
+  droppedMessages: number;
+  from: { kind: 'key' | 'session'; name: string | null };
+  savedOn: 'this_computer' | 'server';
+  requestId: string;
+  createdAt: string;
 }
 
 export interface ModelInfo {

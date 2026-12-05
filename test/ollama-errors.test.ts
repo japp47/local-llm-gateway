@@ -90,15 +90,23 @@ describe('reading model metadata', () => {
   it('lists installed models with capabilities, and survives one model failing /api/show', async () => {
     const fetchImpl = (async (url: string, init?: RequestInit) => {
       if (url.endsWith('/api/tags')) {
-        return Response.json({ models: [{ name: 'a:1', size: 10, digest: 'd1' }, { name: 'b:1', size: 20, digest: 'd2' }] });
+        return Response.json({
+          models: [
+            { name: 'a:1', size: 10, digest: 'd1' },
+            { name: 'b:1', size: 20, digest: 'd2' },
+            { name: 'c:cloud', size: 384, digest: 'd3', remote_host: 'https://ollama.com:443', remote_model: 'c' },
+          ],
+        });
       }
       const { model } = JSON.parse(String(init?.body));
       if (model === 'b:1') return new Response('boom', { status: 500 });
       return Response.json({ capabilities: ['completion'], model_info: {} });
     }) as typeof fetch;
     expect(await new OllamaModels('http://o', fetchImpl).installed()).toEqual([
-      { name: 'a:1', sizeBytes: 10, capabilities: ['completion'], arch: undefined },
-      { name: 'b:1', sizeBytes: 20 },
+      { name: 'a:1', sizeBytes: 10, capabilities: ['completion'], arch: undefined, digest: 'd1' },
+      { name: 'b:1', sizeBytes: 20, digest: 'd2' },
+      // a cloud model: Ollama's remote_host is kept, so it can be blocked and named in receipts
+      { name: 'c:cloud', sizeBytes: 384, capabilities: ['completion'], arch: undefined, digest: 'd3', remoteHost: 'https://ollama.com:443' },
     ]);
   });
 

@@ -62,8 +62,24 @@ describe('GET /v1/doctor', () => {
     expect(body.checks).toEqual([
       { id: 'ollama', status: 'ok', message: 'Ollama 0.35.1 is running.' },
       { id: 'model', status: 'ok', message: 'Model llama3.2:3b is ready: needs about 2.6 of 8.0 GB.' },
+      // The rest of the message depends on this machine's ~/.ollama/server.json.
+      { id: 'privacy', status: 'ok', message: expect.stringMatching(/^Messages are answered on this computer\./) },
       { id: 'database', status: 'ok', message: 'The database (SQLite) is up to date.' },
     ]);
+  });
+
+  it('privacy: names blocked cloud models; warns when cloud models are allowed or Ollama is remote', async () => {
+    const cloud = { name: 'gemma4:cloud', sizeBytes: 400, capabilities: ['completion'] };
+    const { o, info } = fakeOllama();
+    o.installed = [...o.installed, cloud];
+    const blocked = (await doctor(info)).body.checks.find((c) => c.id === 'privacy');
+    expect(blocked).toMatchObject({ status: 'ok', message: expect.stringContaining('1 cloud model in Ollama (gemma4:cloud) is blocked.') });
+
+    const allowed = (await doctor(info, { CLOUD_MODELS: 'allow' })).body.checks.find((c) => c.id === 'privacy');
+    expect(allowed).toMatchObject({ status: 'warn', hint: expect.stringContaining('remove CLOUD_MODELS=allow') });
+
+    const remote = (await doctor(info, { OLLAMA_URL: 'http://ollama.example.com:11434' })).body.checks.find((c) => c.id === 'privacy');
+    expect(remote).toMatchObject({ status: 'warn', message: 'Ollama is at ollama.example.com, on the internet: messages leave this network.' });
   });
 
   it('Ollama down: says so with the fix, skips the model checks, still checks the database', async () => {

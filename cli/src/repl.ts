@@ -2,7 +2,8 @@ import { createInterface } from 'node:readline';
 import { ApiClient, ApiError, type StreamMeta, type StreamResult } from './api.js';
 import { CliError, withHint } from './errors.js';
 import { describeErrorFully } from './key-diagnosis.js';
-import { errc, formatMessage, formatMetaLine, out, shortId, tokPerSec } from './format.js';
+import { loadConfig } from './config.js';
+import { errc, formatMessage, formatMetaLine, formatReceiptLine, out, shortId, tokPerSec } from './format.js';
 import { resolveConversationId, resolveMessageRef } from './resolve.js';
 import { HELP } from './utils/constants.js';
 
@@ -14,6 +15,14 @@ export interface ReplOptions {
   /** Per-message model override (the conversation keeps its own default). */
   model?: string;
   quiet?: boolean;
+}
+
+function gatewayIsLocal(): boolean {
+  try {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(loadConfig().baseUrl).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 /** Prints cancellation/errors/metrics to stderr. Returns true when the reply completed normally. */
@@ -33,6 +42,7 @@ export function printSummary(res: StreamResult, quiet: boolean): boolean {
     ok = false;
   }
   if (res.meta && !quiet) {
+    if (res.meta.receipt) console.error('  ' + formatReceiptLine(res.meta.receipt, gatewayIsLocal(), errc));
     console.error('  ' + formatMetaLine(res.meta, errc));
     if (res.meta.droppedMessages > 0) {
       console.error(errc.yellow(`  ⚠ ${res.meta.droppedMessages} older message(s) did not fit and were left out of the context.`));

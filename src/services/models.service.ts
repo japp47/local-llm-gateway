@@ -4,6 +4,7 @@ import type { InstalledModel } from '../providers/ollama-models.js';
 import { ProviderError } from '../providers/types.js';
 import { canChat, gb, normalizeName, pickModel, type PickResult } from './model-picker.js';
 import { fromProviderError } from './provider-errors.js';
+import { isCloudModel } from './receipt.js';
 
 export interface ModelInfo {
   id: string;
@@ -19,7 +20,9 @@ export interface ModelsOptions {
   allowed?: string[];
   /** DEFAULT_MODEL. Unset: picked to fit this machine (model-picker.ts). */
   defaultModel?: string;
-  /** Needed when either setting is unset. */
+  /** CLOUD_MODELS=allow. Otherwise Ollama cloud models are hidden and refused. */
+  allowCloud?: boolean;
+  /** Needed when either setting is unset; also gives each model's digest for receipts. */
   source?: ModelSource;
   totalMemoryBytes: number;
   contextTokens: number;
@@ -46,7 +49,7 @@ export class ModelsService {
   }
 
   async list(): Promise<ModelInfo[]> {
-    const ids = this.fixed ? this.o.allowed! : (await this.usable()).map((m) => m.name);
+    const ids = this.fixed ? this.o.allowed!.filter((id) => this.o.allowCloud || !isCloudModel(id)) : (await this.usable()).map((m) => m.name);
     const def = await this.defaultId().catch(() => null);
     return ids.map((id) => ({ id, default: id === def }));
   }
@@ -57,6 +60,7 @@ export class ModelsService {
 
   /** Throws a plain-language AppError when `model` can't be used on this gateway. */
   async check(model: string): Promise<void> {
+    if (!this.o.allowCloud && isCloudModel(model)) throw cloudBlocked(model); // even if ALLOWED_MODELS lists it
     if (this.o.allowed && !this.o.allowed.includes(model)) {
       throw new AppError(400, 'model_not_allowed', `model not allowed: ${model}`);
     }
@@ -64,11 +68,36 @@ export class ModelsService {
 
     const found = (await this.find(model)) ?? (await this.find(model, true)); // just pulled? look again
     if (!found) throw fromProviderError(modelNotInstalled(model));
+    if (!this.o.allowCloud && isCloudModel(found.name, found.remoteHost)) throw cloudBlocked(model);
     if (!canChat(found)) {
       throw new AppError(400, 'model_cannot_chat', `The model ${model} can't chat (it only makes embeddings).`, {
         hint: 'Choose a chat model (see: llm models).',
       });
     }
+  }
+
+  /**
+   * What Ollama says about one model, for its privacy receipt: digest, and remote host for a
+   * cloud model. Best effort: unknown when Ollama can't be asked (e.g. tests).
+   */
+  async describe(model: string): Promise<{ digest?: string; remoteHost?: string }> {
+    if (!this.o.source) return {};
+    try {
+      const found = await this.find(model);
+      return found ? { digest: found.digest, remoteHost: found.remoteHost } : {};
+    } catch {
+      return {};
+    }
+  }
+
+  /** Cloud models Ollama has installed (for the doctor's privacy check). */
+  async cloudModels(): Promise<string[]> {
+    if (!this.o.source) return [];
+    return (await this.installed()).filter((m) => isCloudModel(m.name, m.remoteHost)).map((m) => m.name);
+  }
+
+  get allowsCloud(): boolean {
+    return this.o.allowCloud ?? false;
   }
 
   /** How the default is chosen right now. For the startup log and diagnostics. */
@@ -97,10 +126,15 @@ export class ModelsService {
     );
   }
 
-  /** Installed chat models, limited to ALLOWED_MODELS when that is set. */
+  /** Installed chat models, limited to ALLOWED_MODELS when that is set; no cloud models unless allowed. */
   private async usable(): Promise<InstalledModel[]> {
     const allowed = this.o.allowed && new Set(this.o.allowed.map(normalizeName));
-    return (await this.installed()).filter((m) => canChat(m) && (!allowed || allowed.has(normalizeName(m.name))));
+    return (await this.installed()).filter(
+      (m) =>
+        canChat(m) &&
+        (!allowed || allowed.has(normalizeName(m.name))) &&
+        (this.o.allowCloud || !isCloudModel(m.name, m.remoteHost)),
+    );
   }
 
   private async find(model: string, fresh = false): Promise<InstalledModel | undefined> {
@@ -123,4 +157,10 @@ export class ModelsService {
       throw err instanceof ProviderError ? fromProviderError(err) : err;
     }
   }
+}
+
+function cloudBlocked(model: string): AppError {
+  return new AppError(403, 'cloud_model_blocked', `The model ${model} runs on Ollama's servers (ollama.com), not on this computer.`, {
+    hint: 'Pick a model on this computer (see: llm models). To use cloud models anyway, start the assistant with CLOUD_MODELS=allow.',
+  });
 }

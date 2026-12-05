@@ -95,6 +95,14 @@ export interface Generation {
   totalMs: number | null;
   status: string; // complete | partial | error
   errorCode: string | null;
+  /** Privacy receipt facts; null on rows from before receipts existed. */
+  location: string | null;
+  endpointHost: string | null;
+  modelDigest: string | null;
+  sentMessages: number | null;
+  droppedMessages: number | null;
+  clientKind: string | null;
+  clientName: string | null;
   createdAt: Date;
 }
 

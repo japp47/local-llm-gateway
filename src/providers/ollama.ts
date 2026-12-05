@@ -71,15 +71,20 @@ export class OllamaProvider implements LLMProvider {
       const body = await res.text().catch(() => '');
       throw classifyHttpFailure(res.status, body, req.model);
     }
-    return this.stream(res.body, req.signal);
+    return this.stream(res, req.signal);
   }
 
-  private async *stream(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
+  /**
+   * Takes the Response, not just its body: Node's fetch (undici) cancels the body of a Response
+   * that is garbage-collected, and a cancelled body just ends, with no error. Holding only the
+   * body let a garbage collection cut an answer short and have it saved as complete.
+   */
+  private async *stream(res: Response, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
     const decoder = new TextDecoder();
     let buf = '';
     let finished = false;
     try {
-      for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
+      for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
         buf += decoder.decode(chunk, { stream: true });
         let nl: number;
         while ((nl = buf.indexOf('\n')) >= 0) {

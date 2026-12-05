@@ -1840,6 +1840,105 @@
         ],
         "additionalProperties": false
       },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "where": {
+            "type": "string",
+            "enum": [
+              "this_computer",
+              "your_network",
+              "internet"
+            ],
+            "description": "`this_computer`: the computer running the assistant; `your_network`: another computer on the local network or tailnet; `internet`: e.g. an Ollama cloud model"
+          },
+          "host": {
+            "type": "string",
+            "description": "Where the message was sent: the address of Ollama, or the cloud host"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "modelDigest": {
+            "description": "The exact model file (Ollama digest), when known",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentMessages": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Messages of this conversation sent, the question included"
+          },
+          "droppedMessages": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Older messages left out to fit the context"
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "key",
+                  "session"
+                ],
+                "description": "An API key, or a signed-in browser or phone"
+              },
+              "name": {
+                "description": "The key's label or the device's name, as it was then",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "savedOn": {
+            "type": "string",
+            "enum": [
+              "this_computer",
+              "server"
+            ],
+            "description": "Where the conversation is stored"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "ISO 8601 time, UTC"
+          }
+        },
+        "required": [
+          "where",
+          "host",
+          "provider",
+          "model",
+          "modelDigest",
+          "sentMessages",
+          "droppedMessages",
+          "from",
+          "savedOn",
+          "requestId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
       "Message": {
         "type": "object",
         "properties": {
@@ -1886,6 +1985,17 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "ISO 8601 time, UTC"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Assistant answers: their privacy receipt (null before receipts existed, and for other messages)"
           }
         },
         "required": [
@@ -1895,7 +2005,8 @@
           "content",
           "status",
           "model",
-          "createdAt"
+          "createdAt",
+          "receipt"
         ],
         "additionalProperties": false
       },
@@ -2695,6 +2806,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Older messages left out to fit the context"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2710,7 +2831,8 @@
           "totalMs",
           "contextUsed",
           "contextBudget",
-          "droppedMessages"
+          "droppedMessages",
+          "receipt"
         ],
         "additionalProperties": false
       },

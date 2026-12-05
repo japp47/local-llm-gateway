@@ -41,6 +41,12 @@ Before saying a change is done: run typecheck and both test suites (root and `cl
 then list the files changed and how to test them by hand. Run the shared suite in both
 modes (`test:int` and `test:int:sqlite`); `bash scripts/e2e.sh` for anything end to end.
 
+How we work (`docs/specs/agent-skills.md`): backend changes follow the `backend-production`
+skill (`.claude/skills/`; `scripts/quality-gates.sh baseline|verify`, `scripts/diff-guard.mjs`,
+tested in `test/skills/`). New features: `/feature <idea>` runs the team in `.claude/agents/`
+(researcher, product, designer, architect, reviewer) with handoff files in
+`docs/specs/<feature>/` and owner gates after the spec, after the plan, and before commit.
+
 ## Architecture
 
 - Composition root: `buildApp({ config, provider, storage })` in `src/app.ts`.
@@ -176,9 +182,11 @@ modes (`test:int` and `test:int:sqlite`); `bash scripts/e2e.sh` for anything end
   power layer. Target hardware: MacBook Air M4, 16 GB.
 - Full detail: `docs/product-roadmap-3.md`; step-by-step 1a plan: `docs/phase-1a-plan.md`. Read it when planning; it is deliberately not
   imported here to keep this file small.
-- Wedge NOT decided yet (roadmap section 1a): A personal workspace, B private AI box for
-  small offices (reuses server mode), C hybrid routing for developers. Five interviews
-  (`docs/interview-guide.md`) decide it before Phase 1b. Phase 1a is needed for all three.
+- Decided 2026-12-05 (`docs/specs/oss-direction/direction.md`): a FREE, OPEN-SOURCE tool
+  only (no paid tier, no hosted version). Positioning: a local AI server for Ollama that
+  shows its work (per-answer receipts, tested backups, `llm doctor`, a tested API
+  contract). The interview/wedge gate is retired; wedges A-D are audiences, not a gate.
+  Don't chase Open WebUI parity (RAG, SSO, voice); the README says when to use it instead.
 - Decided: app shape is a local web app served by the gateway first; Tauri/Electron later.
 - Do not sell server mode on gateway features: LiteLLM already has keys, budgets and rate
   limits. For Phase 2b, evaluate LiteLLM as one adapter behind `LLMProvider`.
@@ -189,12 +197,13 @@ Phases:
 - 1 One-click app (IN PROGRESS: 1a DONE, gate passed 2026-11-20). Next, in order and not
   waiting for the wedge: npm package (done, 0.1.x), web chat page (done, 0.2.0), phone
   access v1 (done, 0.3.0; real-phone/Tailscale check pending), privacy receipt (done,
-  0.4.0, `docs/specs/privacy-receipt.md`). USP thinking: `docs/research/usp.md`.
-  Surveys point to wedge B (small professional firms); interviews with CAs to confirm. 1a single-user engine: SQLite (better-sqlite3, decided by spike) and in-process rate
+  0.4.0, `docs/specs/privacy-receipt.md`). Next (2026-12-05, in order): F0 release-ready
+  (publish 0.4.0, short README, repo files), F1 `native-chat-api`, F2 `session-recovery`,
+  F3 `receipts-for-every-app`, F4 `privacy-center`; F5 `mcp-server` after F3. 1a single-user engine: SQLite (better-sqlite3, decided by spike) and in-process rate
   limiting instead of Postgres/Redis, zero-config first run, model auto-picked by RAM,
   `llm doctor` diagnostics, tested `llm backup`/`llm restore`, OpenAPI from zod schemas,
-  a migration upgrade test. 1b (after the wedge decision): installer and local web chat.
-  Done when a first answer arrives within 5 minutes of opening the installer, no terminal.
+  a migration upgrade test. 1b: Mac installer DEFERRED (needs Apple's $99/yr Developer
+  ID); npm is the install path.
 - 2 Everyday assistants: assistant gallery (Modelfile recipes behind cards), fork UI
   ("Try another way"), chat search, a Trust & Privacy Center, keychain storage for CLI
   keys, session recovery (checkpoint a
@@ -211,7 +220,7 @@ Phases:
 - 3 Documents, memory, voice. 4 Faster (speculative decoding; MLX once it fits 16 GB).
   5 Tools via MCP with permission prompts and an audit log, household mode.
 
-Open decisions: the wedge; Phase 1a before the API-key feature (recommended); macOS only
+Open decisions: Phase 1a before the API-key feature (recommended); macOS only
 first; whether cloud providers are supported at all; where 2b sits relative to Phase 3. Full list: roadmap section 12.
 
 ## Known limitations today

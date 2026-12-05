@@ -41,7 +41,15 @@ clone of something Open WebUI or LM Studio already does well.
 
 ---
 
-## 1a. Strategy check: which wedge (decision pending)
+## 1a. Strategy check: which wedge (superseded 2026-12-05)
+
+> **Decided (owner, 2026-12-05):** a free, open-source tool only; no paid or hosted
+> version. The owner cannot run interviews, so the wedge gate below is retired. Positioning:
+> *a local AI server for Ollama that shows its work* (per-answer receipts, tested backups,
+> `llm doctor`, a tested API contract; none found in nine comparable tools). Wedges A-D
+> are audiences to write examples for, not a decision that blocks work. Evidence and
+> plan: `docs/specs/oss-direction/` (`research.md`, `direction.md`). The text below is
+> kept as history.
 
 Market research from 12 Oct 2026 challenges the "everyday personal user" bet. Summary of
 what holds, what needs proof, and what we do about it.
@@ -80,8 +88,9 @@ what holds, what needs proof, and what we do about it.
 - Several sources behind these findings are vendor or content-farm blogs; treat them as
   weak evidence.
 
-**Plan:** keep building Phase 1a (needed for every wedge). In parallel, run the five
-interviews. Choose the wedge before Phase 1b and before ordering Phase 2.
+**Plan (superseded 2026-12-05, see the note at the top of this section):** keep building
+Phase 1a (needed for every wedge). In parallel, run the five interviews. Choose the wedge
+before Phase 1b and before ordering Phase 2.
 
 ---
 
@@ -323,21 +332,32 @@ None of these depend on the wedge decision, so they don't wait for it:
 3b. **Privacy receipt** (built 2026-11-27, 0.4.0): under every answer, where it was made,
    what was sent, who asked; cloud models in Ollama blocked by default. Spec:
    `docs/specs/privacy-receipt.md`.
-4. Then the wedge-specific work: for B (offices, best supported by surveys:
-   `docs/research/2026-11-20-survey-evidence.md`), document search with sources and an audit
-   log; for A/D, the Mac installer below.
+4. ~~Then the wedge-specific work~~ (superseded 2026-12-05). Next, in this order
+   (`docs/specs/oss-direction/direction.md`):
+   - F0 release-ready: publish 0.4.0, README to about 150 lines with a screenshot,
+     CONTRIBUTING, issue templates, SECURITY.md, then a PR to Ollama's Community
+     Integrations list.
+   - F1 `native-chat-api`: native `/api/chat`, set `num_ctx` (closes a known limitation).
+   - F2 `session-recovery` (section 2.2).
+   - F3 `receipts-for-every-app`: `/v1/chat/completions` through the provider layer, with
+     a generation row and a receipt per call.
+   - F4 `privacy-center` (section 2.6).
+   - F5 `mcp-server`: decide after F3.
+   Deferred: Mac installer, document search with citations, MCP client, voice.
 
 #### 1b. App shell
 
-- Wait for the wedge decision (section 1a) before starting the installer. The web chat page
-  (item 2 above) does not wait.
+- **Installer deferred (owner, 2026-12-05):** revisit only if users ask. npm stays the
+  install path. The web chat page (item 2 above) is built.
 - Installer for macOS, first-run model download with progress in plain words, a simple
   chat window with saved history.
 - App shape (decided): a local web app served by the gateway, opened in the browser.
   Revisit Tauri or Electron only after measuring first-run friction. Do not let the app
   shell become a project of its own.
-- Code signing and notarization requirements for macOS are unchecked; check before
-  promising an installer.
+- Code signing and notarization, checked 2026-12-05 (`docs/specs/oss-direction/
+  research-distribution.md`): unsigned apps are blocked on Apple silicon; a usable .dmg
+  needs Apple's $99/yr Developer ID and notarization. Notarizing a Node bundle with
+  `better-sqlite3` is still unchecked.
 - Done when: the Phase 1 gate in section 5.
 
 ### Phase 2: Everyday assistants
@@ -644,8 +664,8 @@ conversations, recovery of interrupted replies, a visible guarantee of where dat
 
 ## 12. Open decisions
 
-1. Wedge (section 1a): personal workspace, private AI box for small offices, or developer
-   hybrid routing. Decide after the five interviews, before Phase 1b.
+1. ~~Wedge (section 1a)~~ Decided 2026-12-05: free open-source tool, positioned as a local
+   AI server for Ollama that shows its work; the interview gate is retired (section 1a).
 2. Order: Phase 1a (single-user engine) before the key-management feature. Recommended:
    yes.
 3. ~~Storage for single-user mode: SQLite or embedded Postgres.~~ Decided: SQLite

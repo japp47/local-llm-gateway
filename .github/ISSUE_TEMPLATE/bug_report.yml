@@ -1,0 +1,73 @@
+name: Bug report
+description: Something doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems go through SECURITY.md, not here.
+        **Remove any API keys and private conversation text** before posting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. llm start
+        2. llm chat "..."
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `llm doctor`
+      description: Paste it as it is. It doesn't print your key.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From `npm ls -g local-llm-gateway`, or the commit if you run from a clone.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Run mode
+      options:
+        - Single-user (default, SQLite)
+        - Server (Postgres + Redis)
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - Browser chat page
+        - Phone
+        - Terminal (llm)
+        - API
+        - Install or start
+  - type: input
+    id: env
+    attributes:
+      label: OS, Node and Ollama versions
+      placeholder: macOS 26.1, Node 22.12, Ollama 0.40.21
+  - type: textarea
+    id: logs
+    attributes:
+      label: Gateway log lines (optional)
+      description: From the window running `llm start`. Remove keys.
+      render: text

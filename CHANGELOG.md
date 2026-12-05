@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-05)
 
 - **Privacy receipt under every answer.** "🔒 On this computer · llama3.2:3b"; tap it for
   where the answer was made, the exact model file, what was sent (this question and earlier
@@ -13,6 +13,10 @@
 - `llm doctor` has a privacy check: where messages are answered, blocked cloud models.
 - Fixed: an answer could stop early and be saved as complete. Node's fetch cancels the body
   of a Response once it is garbage-collected; the Ollama provider kept only the body.
+- The README is now a short guide: what this is, who it's for (and when another tool fits
+  better), and how to start. The explainer on how local LLMs work moved to
+  `docs/how-local-llms-work.md`. New: `CONTRIBUTING.md` (with what's in and out of scope),
+  `SECURITY.md` (report privately), issue and pull request templates.
 
 ## 0.3.0 (2026-11-25)
 

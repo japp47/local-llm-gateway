@@ -1,21 +1,21 @@
 services:
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
-    ports: ["127.0.0.1:6379:6379"]
+    command: ['redis-server', '--maxmemory', '64mb', '--maxmemory-policy', 'allkeys-lru']
+    ports: ['127.0.0.1:6379:6379']
     restart: unless-stopped
 
   postgres:
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: llmgw
-      POSTGRES_PASSWORD: llmgw   # local dev only
+      POSTGRES_PASSWORD: llmgw # local dev only
       POSTGRES_DB: llmgw
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ['127.0.0.1:5432:5432']
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U llmgw -d llmgw"]
+      test: ['CMD-SHELL', 'pg_isready -U llmgw -d llmgw']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -25,12 +25,12 @@ services:
     image: prom/prometheus:latest
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    ports: ["127.0.0.1:9090:9090"]
+    ports: ['127.0.0.1:9090:9090']
     restart: unless-stopped
 
   # Optional: run the gateway itself in Docker (Ollama stays on the host)
   gateway:
-    profiles: ["app"]
+    profiles: ['app']
     build: .
     env_file: .env
     environment:
@@ -38,7 +38,7 @@ services:
       OLLAMA_URL: http://host.docker.internal:11434
       REDIS_URL: redis://redis:6379
       DATABASE_URL: postgres://llmgw:llmgw@postgres:5432/llmgw
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ['127.0.0.1:3000:3000']
     depends_on:
       redis:
         condition: service_started

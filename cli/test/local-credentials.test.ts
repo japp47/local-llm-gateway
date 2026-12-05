@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addProfile, loadConfig, saveConfigValue } from '../src/config.js';
-import { gatewayDataDir, readLocalCredentials, sameLocalGateway } from '../src/local-credentials.js';
+import {
+  gatewayDataDir,
+  readLocalCredentials,
+  sameLocalGateway,
+} from '../src/local-credentials.js';
 
 describe('local gateway credentials', () => {
   let dir: string;
@@ -34,11 +38,19 @@ describe('local gateway credentials', () => {
 
   it('a profile saved without a key (llm profile add --local) uses the local key', () => {
     writeCreds('http://localhost:3000', 'llmgw_rotated_key');
-    addProfile('withkey', { baseUrl: 'http://localhost:3000', apiKey: 'llmgw_server_key' }, configFile);
+    addProfile(
+      'withkey',
+      { baseUrl: 'http://localhost:3000', apiKey: 'llmgw_server_key' },
+      configFile,
+    );
     addProfile('local', { baseUrl: 'http://localhost:3000' }, configFile);
     expect(load()).toMatchObject({ currentProfile: 'withkey', apiKey: 'llmgw_server_key' });
     useLocalProfile();
-    expect(load()).toMatchObject({ currentProfile: 'local', apiKey: 'llmgw_rotated_key', keySource: 'local-gateway' });
+    expect(load()).toMatchObject({
+      currentProfile: 'local',
+      apiKey: 'llmgw_rotated_key',
+      keySource: 'local-gateway',
+    });
   });
   const useLocalProfile = () => {
     const file = JSON.parse(readFileSync(configFile, 'utf8'));
@@ -54,7 +66,12 @@ describe('local gateway credentials', () => {
 
   it('never sends the local key to another port, host or scheme', () => {
     writeCreds('http://localhost:3000');
-    for (const url of ['http://localhost:3001', 'http://gw.example.com:3000', 'http://192.168.1.5:3000', 'https://localhost:3000']) {
+    for (const url of [
+      'http://localhost:3001',
+      'http://gw.example.com:3000',
+      'http://192.168.1.5:3000',
+      'https://localhost:3000',
+    ]) {
       const c = load({ LLM_BASE_URL: url });
       expect(c.apiKey, url).toBeUndefined();
       expect(c.keySource, url).toBeUndefined();
@@ -98,7 +115,9 @@ describe('local gateway credentials', () => {
   });
 
   it('looks in the same data folder as the gateway', () => {
-    expect(gatewayDataDir({}, 'darwin', '/Users/me')).toBe('/Users/me/Library/Application Support/llm-gateway');
+    expect(gatewayDataDir({}, 'darwin', '/Users/me')).toBe(
+      '/Users/me/Library/Application Support/llm-gateway',
+    );
     expect(gatewayDataDir({ XDG_DATA_HOME: '/d' }, 'linux', '/home/me')).toBe('/d/llm-gateway');
     expect(gatewayDataDir({ DATA_DIR: '/custom' }, 'darwin', '/Users/me')).toBe('/custom');
   });

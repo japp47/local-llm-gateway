@@ -12,17 +12,22 @@ function gateway(mode: 'single' | 'server' | undefined, validKeys: string[]) {
     sentTo.push(url);
     if (url.endsWith('/healthz')) return Response.json(mode ? { ok: true, mode } : { ok: true });
     const auth = new Headers(init?.headers).get('authorization') ?? '';
-    return validKeys.includes(auth.replace('Bearer ', '')) ? Response.json({ id: 'u' }) : new Response('{}', { status: 401 });
+    return validKeys.includes(auth.replace('Bearer ', ''))
+      ? Response.json({ id: 'u' })
+      : new Response('{}', { status: 401 });
   }) as typeof fetch;
   return { fetchImpl, sentTo };
 }
 
 const profile = (apiKey?: string, baseUrl = URL_): CliProfile => ({ baseUrl, apiKey });
 const noLocal: LocalCredentialsResult = { kind: 'none' };
-const localKey = (apiKey = 'k-sqlite'): LocalCredentialsResult => ({ kind: 'found', credentials: { baseUrl: URL_, apiKey } });
+const localKey = (apiKey = 'k-sqlite'): LocalCredentialsResult => ({
+  kind: 'found',
+  credentials: { baseUrl: URL_, apiKey },
+});
 
 describe('explaining a rejected key', () => {
-  it('server profile against the single-user gateway: suggests the gateway\'s own key', async () => {
+  it("server profile against the single-user gateway: suggests the gateway's own key", async () => {
     const { fetchImpl } = gateway('single', ['k-sqlite']);
     const msg = await explainRejectedKey({
       config: { baseUrl: URL_, apiKey: 'k-postgres', currentProfile: 'storageTest' },
@@ -30,7 +35,9 @@ describe('explaining a rejected key', () => {
       local: localKey(),
       fetchImpl,
     });
-    expect(msg).toContain('The key in profile "storageTest" isn\'t accepted by the single-user assistant (SQLite)');
+    expect(msg).toContain(
+      'The key in profile "storageTest" isn\'t accepted by the single-user assistant (SQLite)',
+    );
     expect(msg).toContain('llm profile add local --local  then  llm profile use local');
   });
 
@@ -38,7 +45,10 @@ describe('explaining a rejected key', () => {
     const { fetchImpl } = gateway('single', ['k-sqlite']);
     const msg = await explainRejectedKey({
       config: { baseUrl: URL_, apiKey: 'k-postgres', currentProfile: 'storageTest' },
-      profiles: [{ name: 'storageTest', profile: profile('k-postgres') }, { name: 'mine', profile: profile() }],
+      profiles: [
+        { name: 'storageTest', profile: profile('k-postgres') },
+        { name: 'mine', profile: profile() },
+      ],
       local: localKey(),
       fetchImpl,
     });
@@ -85,7 +95,12 @@ describe('explaining a rejected key', () => {
 
   it('an older gateway without a mode still gets a useful next step', async () => {
     const { fetchImpl } = gateway(undefined, []);
-    const msg = await explainRejectedKey({ config: { baseUrl: URL_, apiKey: 'k' }, profiles: [], local: noLocal, fetchImpl });
+    const msg = await explainRejectedKey({
+      config: { baseUrl: URL_, apiKey: 'k' },
+      profiles: [],
+      local: noLocal,
+      fetchImpl,
+    });
     expect(msg).toBe(
       `The saved key isn't accepted by the gateway at ${URL_}.\n→ Save a valid key with: llm config set apiKey  (you will be prompted)`,
     );

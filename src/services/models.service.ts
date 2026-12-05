@@ -40,7 +40,8 @@ export class ModelsService {
   private cache?: { at: number; models: Promise<InstalledModel[]> };
 
   constructor(private readonly o: ModelsOptions) {
-    if (!this.fixed && !o.source) throw new Error('ModelsService: a model source is needed to discover models');
+    if (!this.fixed && !o.source)
+      throw new Error('ModelsService: a model source is needed to discover models');
   }
 
   /** Nothing to discover: the configuration lists the models and names the default. */
@@ -49,7 +50,9 @@ export class ModelsService {
   }
 
   async list(): Promise<ModelInfo[]> {
-    const ids = this.fixed ? this.o.allowed!.filter((id) => this.o.allowCloud || !isCloudModel(id)) : (await this.usable()).map((m) => m.name);
+    const ids = this.fixed
+      ? this.o.allowed!.filter((id) => this.o.allowCloud || !isCloudModel(id))
+      : (await this.usable()).map((m) => m.name);
     const def = await this.defaultId().catch(() => null);
     return ids.map((id) => ({ id, default: id === def }));
   }
@@ -70,9 +73,14 @@ export class ModelsService {
     if (!found) throw fromProviderError(modelNotInstalled(model));
     if (!this.o.allowCloud && isCloudModel(found.name, found.remoteHost)) throw cloudBlocked(model);
     if (!canChat(found)) {
-      throw new AppError(400, 'model_cannot_chat', `The model ${model} can't chat (it only makes embeddings).`, {
-        hint: 'Choose a chat model (see: llm models).',
-      });
+      throw new AppError(
+        400,
+        'model_cannot_chat',
+        `The model ${model} can't chat (it only makes embeddings).`,
+        {
+          hint: 'Choose a chat model (see: llm models).',
+        },
+      );
     }
   }
 
@@ -93,7 +101,9 @@ export class ModelsService {
   /** Cloud models Ollama has installed (for the doctor's privacy check). */
   async cloudModels(): Promise<string[]> {
     if (!this.o.source) return [];
-    return (await this.installed()).filter((m) => isCloudModel(m.name, m.remoteHost)).map((m) => m.name);
+    return (await this.installed())
+      .filter((m) => isCloudModel(m.name, m.remoteHost))
+      .map((m) => m.name);
   }
 
   get allowsCloud(): boolean {
@@ -160,7 +170,12 @@ export class ModelsService {
 }
 
 function cloudBlocked(model: string): AppError {
-  return new AppError(403, 'cloud_model_blocked', `The model ${model} runs on Ollama's servers (ollama.com), not on this computer.`, {
-    hint: 'Pick a model on this computer (see: llm models). To use cloud models anyway, start the assistant with CLOUD_MODELS=allow.',
-  });
+  return new AppError(
+    403,
+    'cloud_model_blocked',
+    `The model ${model} runs on Ollama's servers (ollama.com), not on this computer.`,
+    {
+      hint: 'Pick a model on this computer (see: llm models). To use cloud models anyway, start the assistant with CLOUD_MODELS=allow.',
+    },
+  );
 }

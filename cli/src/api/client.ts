@@ -29,10 +29,9 @@ interface RequestOptions {
 }
 
 function isAbort(error: unknown): boolean {
-  return typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    error.name === 'AbortError';
+  return (
+    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
+  );
 }
 
 export class ApiClient {
@@ -111,7 +110,9 @@ export class ApiClient {
   }
 
   renameConversation(id: string, title: string) {
-    return this.json<Conversation>('PATCH', `/v1/conversations/${encodeURIComponent(id)}`, { title });
+    return this.json<Conversation>('PATCH', `/v1/conversations/${encodeURIComponent(id)}`, {
+      title,
+    });
   }
 
   deleteConversation(id: string) {
@@ -152,7 +153,7 @@ export class ApiClient {
   backup() {
     return this.json<BackupSummary>('POST', '/v1/backup');
   }
-  
+
   models() {
     return this.json<ModelList>('GET', '/v1/models');
   }

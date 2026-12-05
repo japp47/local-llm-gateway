@@ -26,7 +26,9 @@ export const chatRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { deps
       clearTimeout(timeout);
       if (err instanceof QueueFullError) {
         metrics.rejected.inc({ reason: 'queue_full' });
-        throw new AppError(503, 'server_busy', 'server busy, retry later', { headers: { 'retry-after': '5' } });
+        throw new AppError(503, 'server_busy', 'server busy, retry later', {
+          headers: { 'retry-after': '5' },
+        });
       }
       throw new AppError(504, 'cancelled', 'cancelled or timed out while queued');
     }

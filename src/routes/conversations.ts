@@ -104,7 +104,10 @@ export const conversationRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app
     const answers = page.rows.filter((m) => m.role === 'assistant').map((m) => m.id);
     const savedOn = config.mode === 'single' ? 'this_computer' : 'server';
     const receipts = new Map(
-      (await repos.generations.forMessages(userId(req), answers)).map((g) => [g.messageId, receiptFromGeneration(g, savedOn)]),
+      (await repos.generations.forMessages(userId(req), answers)).map((g) => [
+        g.messageId,
+        receiptFromGeneration(g, savedOn),
+      ]),
     );
     return {
       ...toConversation(conv),
@@ -151,7 +154,10 @@ export const conversationRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app
           model: body.model,
           temperature: body.temperature,
           requestId: req.id,
-          client: { kind: req.auth!.via === 'session' ? 'session' : 'key', name: req.auth!.clientName ?? null },
+          client: {
+            kind: req.auth!.via === 'session' ? 'session' : 'key',
+            name: req.auth!.clientName ?? null,
+          },
           signal: ac.signal,
           log: req.log,
         },

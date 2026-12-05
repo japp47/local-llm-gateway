@@ -7,6 +7,8 @@ computer. Every answer comes with a **receipt** of where it ran and what was sen
 are **backed up and restorable**. And when something is wrong, `llm doctor` tells you what
 and how to fix it, even when nothing is running.
 
+![The chat page: an answer from llama3.2:3b with its privacy receipt opened, showing it was answered on this computer, the exact model file, that only this question was sent, which key asked, and where it is saved.](https://raw.githubusercontent.com/japp47/local-llm-gateway/main/docs/images/receipt.png)
+
 Free and open source ([MIT](https://github.com/japp47/local-llm-gateway/blob/main/LICENSE)).
 macOS first; Linux should work.
 

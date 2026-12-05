@@ -1,7 +1,8 @@
 import type { Message, Receipt, StreamMeta } from './api.js';
 
 export function makeColors(on: boolean) {
-  const wrap = (open: number, close: number) => (s: string) => (on ? `\x1b[${open}m${s}\x1b[${close}m` : s);
+  const wrap = (open: number, close: number) => (s: string) =>
+    on ? `\x1b[${open}m${s}\x1b[${close}m` : s;
   return {
     dim: wrap(2, 22),
     bold: wrap(1, 22),
@@ -40,11 +41,17 @@ export function relativeTime(when: string | Date, now = Date.now()): string {
 /** Plain-text aligned table (colorize the returned lines yourself). */
 export function renderTable(header: string[], rows: string[][]): string[] {
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? '').length)));
-  const line = (cells: string[]) => cells.map((c, i) => c.padEnd(widths[i]!)).join('  ').trimEnd();
+  const line = (cells: string[]) =>
+    cells
+      .map((c, i) => c.padEnd(widths[i]!))
+      .join('  ')
+      .trimEnd();
   return [line(header), ...rows.map(line)];
 }
 
-export function tokPerSec(m: Pick<StreamMeta, 'completionTokens' | 'generationMs' | 'ttftMs'>): number | null {
+export function tokPerSec(
+  m: Pick<StreamMeta, 'completionTokens' | 'generationMs' | 'ttftMs'>,
+): number | null {
   if (!m.completionTokens) return null;
   const ms = m.generationMs - (m.ttftMs ?? 0);
   return ms > 0 ? m.completionTokens / (ms / 1000) : null;
@@ -65,8 +72,14 @@ export function formatMetaLine(m: StreamMeta, c: Colors): string {
 }
 
 export function formatMessage(m: Message, index: number, c: Colors): string {
-  const label = m.role === 'user' ? c.cyan('you') : m.role === 'assistant' ? c.green('assistant') : c.dim(m.role);
-  const tag = m.status === 'partial' ? c.yellow(' (partial)') : m.status === 'error' ? c.red(' (error)') : '';
+  const label =
+    m.role === 'user'
+      ? c.cyan('you')
+      : m.role === 'assistant'
+        ? c.green('assistant')
+        : c.dim(m.role);
+  const tag =
+    m.status === 'partial' ? c.yellow(' (partial)') : m.status === 'error' ? c.red(' (error)') : '';
   const body = m.content
     .split('\n')
     .map((l, i) => (i === 0 ? l : '     ' + l))
@@ -78,9 +91,18 @@ export function formatMessage(m: Message, index: number, c: Colors): string {
  * this computer, so "this computer" means the same machine.
  */
 export function formatReceiptLine(r: Receipt, local: boolean, c: Colors): string {
-  const box = r.savedOn === 'server' ? "the assistant's server" : local ? 'this computer' : "the assistant's computer";
+  const box =
+    r.savedOn === 'server'
+      ? "the assistant's server"
+      : local
+        ? 'this computer'
+        : "the assistant's computer";
   const sent = `${r.sentMessages} message${r.sentMessages === 1 ? '' : 's'} sent`;
-  if (r.where === 'internet') return c.yellow(`⚠ sent to ${r.host} over the internet · ${r.model} · ${sent}`);
-  const where = r.where === 'this_computer' ? `on ${box}, not sent over the internet` : `on ${r.host} (your network)`;
+  if (r.where === 'internet')
+    return c.yellow(`⚠ sent to ${r.host} over the internet · ${r.model} · ${sent}`);
+  const where =
+    r.where === 'this_computer'
+      ? `on ${box}, not sent over the internet`
+      : `on ${r.host} (your network)`;
   return c.dim(`🔒 ${where} · ${r.model} · ${sent}`);
 }

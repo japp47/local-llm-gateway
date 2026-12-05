@@ -24,10 +24,7 @@ export class PgConversationsStore implements ConversationsStore {
         .select()
         .from(conversations)
         .where(
-          and(
-            eq(conversations.id, v.sourceConversationId),
-            eq(conversations.userId, v.userId),
-          ),
+          and(eq(conversations.id, v.sourceConversationId), eq(conversations.userId, v.userId)),
         )
         .for('share');
       if (!source) return { kind: 'conversation_not_found' as const };

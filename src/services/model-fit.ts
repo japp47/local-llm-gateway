@@ -37,7 +37,11 @@ export function makeFitChecker(
     source
       .loaded()
       .then((all) => {
-        for (const msg of fitWarnings(all.find((m) => normalizeName(m.name) === key), expectedContext)) warn(msg);
+        for (const msg of fitWarnings(
+          all.find((m) => normalizeName(m.name) === key),
+          expectedContext,
+        ))
+          warn(msg);
       })
       .catch(() => checked.delete(key)); // try again next time
   };

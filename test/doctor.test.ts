@@ -47,11 +47,23 @@ async function doctor(ollama: OllamaInfo, env: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'llmgw-doctor-'));
   cleanup.push(() => rmSync(root, { recursive: true, force: true }));
   const config = createConfig({ DATA_DIR: join(root, 'data'), LOG_LEVEL: 'silent', ...env });
-  const { app, deps } = await buildApp({ config, provider: new FakeProvider(), ollama, totalMemoryBytes: 16 * 2 ** 30 });
+  const { app, deps } = await buildApp({
+    config,
+    provider: new FakeProvider(),
+    ollama,
+    totalMemoryBytes: 16 * 2 ** 30,
+  });
   cleanup.push(() => app.close());
   const a = await addUser(deps, 'me@local');
   const res = await app.inject({ method: 'GET', url: '/v1/doctor', headers: a.headers });
-  return { status: res.statusCode, body: res.json() as { mode: string; checks: Array<{ id: string; status: string; message: string; hint?: string }> }, app };
+  return {
+    status: res.statusCode,
+    body: res.json() as {
+      mode: string;
+      checks: Array<{ id: string; status: string; message: string; hint?: string }>;
+    },
+    app,
+  };
 }
 
 describe('GET /v1/doctor', () => {
@@ -61,9 +73,17 @@ describe('GET /v1/doctor', () => {
     expect(body.mode).toBe('single');
     expect(body.checks).toEqual([
       { id: 'ollama', status: 'ok', message: 'Ollama 0.35.1 is running.' },
-      { id: 'model', status: 'ok', message: 'Model llama3.2:3b is ready: needs about 2.6 of 8.0 GB.' },
+      {
+        id: 'model',
+        status: 'ok',
+        message: 'Model llama3.2:3b is ready: needs about 2.6 of 8.0 GB.',
+      },
       // The rest of the message depends on this machine's ~/.ollama/server.json.
-      { id: 'privacy', status: 'ok', message: expect.stringMatching(/^Messages are answered on this computer\./) },
+      {
+        id: 'privacy',
+        status: 'ok',
+        message: expect.stringMatching(/^Messages are answered on this computer\./),
+      },
       { id: 'database', status: 'ok', message: 'The database (SQLite) is up to date.' },
     ]);
   });
@@ -73,31 +93,56 @@ describe('GET /v1/doctor', () => {
     const { o, info } = fakeOllama();
     o.installed = [...o.installed, cloud];
     const blocked = (await doctor(info)).body.checks.find((c) => c.id === 'privacy');
-    expect(blocked).toMatchObject({ status: 'ok', message: expect.stringContaining('1 cloud model in Ollama (gemma4:cloud) is blocked.') });
+    expect(blocked).toMatchObject({
+      status: 'ok',
+      message: expect.stringContaining('1 cloud model in Ollama (gemma4:cloud) is blocked.'),
+    });
 
-    const allowed = (await doctor(info, { CLOUD_MODELS: 'allow' })).body.checks.find((c) => c.id === 'privacy');
-    expect(allowed).toMatchObject({ status: 'warn', hint: expect.stringContaining('remove CLOUD_MODELS=allow') });
+    const allowed = (await doctor(info, { CLOUD_MODELS: 'allow' })).body.checks.find(
+      (c) => c.id === 'privacy',
+    );
+    expect(allowed).toMatchObject({
+      status: 'warn',
+      hint: expect.stringContaining('remove CLOUD_MODELS=allow'),
+    });
 
-    const remote = (await doctor(info, { OLLAMA_URL: 'http://ollama.example.com:11434' })).body.checks.find((c) => c.id === 'privacy');
-    expect(remote).toMatchObject({ status: 'warn', message: 'Ollama is at ollama.example.com, on the internet: messages leave this network.' });
+    const remote = (
+      await doctor(info, { OLLAMA_URL: 'http://ollama.example.com:11434' })
+    ).body.checks.find((c) => c.id === 'privacy');
+    expect(remote).toMatchObject({
+      status: 'warn',
+      message: 'Ollama is at ollama.example.com, on the internet: messages leave this network.',
+    });
   });
 
   it('Ollama down: says so with the fix, skips the model checks, still checks the database', async () => {
     const { o, info } = fakeOllama();
     o.down = true;
     const { body } = await doctor(info);
-    expect(body.checks.map((c) => [c.id, c.status])).toEqual([['ollama', 'fail'], ['database', 'ok']]);
-    expect(body.checks[0]).toMatchObject({ message: "Ollama isn't running.", hint: 'Open the Ollama app (or run: ollama serve), then try again.' });
+    expect(body.checks.map((c) => [c.id, c.status])).toEqual([
+      ['ollama', 'fail'],
+      ['database', 'ok'],
+    ]);
+    expect(body.checks[0]).toMatchObject({
+      message: "Ollama isn't running.",
+      hint: 'Open the Ollama app (or run: ollama serve), then try again.',
+    });
   });
 
   it('nothing downloaded: names the model to pull for this memory size', async () => {
     const { body } = await doctor(fakeOllama([]).info);
-    expect(body.checks.find((c) => c.id === 'model')).toMatchObject({ status: 'fail', hint: 'Run: ollama pull qwen3:8b' });
+    expect(body.checks.find((c) => c.id === 'model')).toMatchObject({
+      status: 'fail',
+      hint: 'Run: ollama pull qwen3:8b',
+    });
   });
 
   it('DEFAULT_MODEL not downloaded: the exact pull command', async () => {
     const { body } = await doctor(fakeOllama().info, { DEFAULT_MODEL: 'qwen3:4b' });
-    expect(body.checks.find((c) => c.id === 'model')).toMatchObject({ status: 'fail', hint: 'Run: ollama pull qwen3:4b' });
+    expect(body.checks.find((c) => c.id === 'model')).toMatchObject({
+      status: 'fail',
+      hint: 'Run: ollama pull qwen3:4b',
+    });
   });
 
   it('a loaded model that spilled to the CPU is a warning', async () => {

@@ -33,8 +33,18 @@ export function localName(host: string = osHostname()): string {
 }
 
 /** Every host name the page may be reached by, besides localhost. Pure: easy to test. */
-export function networkHosts(input: { addresses: string[]; hostname: string; tailscaleName: string | null; extra: readonly string[] }): string[] {
-  const names = [...input.addresses, localName(input.hostname), ...(input.tailscaleName ? [input.tailscaleName] : []), ...input.extra];
+export function networkHosts(input: {
+  addresses: string[];
+  hostname: string;
+  tailscaleName: string | null;
+  extra: readonly string[];
+}): string[] {
+  const names = [
+    ...input.addresses,
+    localName(input.hostname),
+    ...(input.tailscaleName ? [input.tailscaleName] : []),
+    ...input.extra,
+  ];
   return [...new Set(names.map((n) => n.toLowerCase()))];
 }
 
@@ -47,12 +57,17 @@ function run(bin: string, args: string[], timeoutMs: number): Promise<string | n
 }
 
 /** This machine's Tailscale name (`mac.tailnet.ts.net`) and whether `tailscale serve` points at `port`. */
-export async function detectTailscale(port: number, timeoutMs = 2000): Promise<{ name: string; serving: boolean } | null> {
+export async function detectTailscale(
+  port: number,
+  timeoutMs = 2000,
+): Promise<{ name: string; serving: boolean } | null> {
   for (const bin of TAILSCALE_BINARIES) {
     const status = await run(bin, ['status', '--json'], timeoutMs);
     if (!status) continue;
     try {
-      const name = String((JSON.parse(status) as { Self?: { DNSName?: string } }).Self?.DNSName ?? '').replace(/\.$/, '');
+      const name = String(
+        (JSON.parse(status) as { Self?: { DNSName?: string } }).Self?.DNSName ?? '',
+      ).replace(/\.$/, '');
       if (!name) return null;
       const serve = (await run(bin, ['serve', 'status', '--json'], timeoutMs)) ?? '';
       const serving = serve.includes(`127.0.0.1:${port}`) || serve.includes(`localhost:${port}`);
@@ -65,7 +80,8 @@ export async function detectTailscale(port: number, timeoutMs = 2000): Promise<{
 }
 
 const LOOPBACK_ADDRESS = /^(127\.|::1$|::ffff:127\.)/;
-export const isLoopbackAddress = (address: string | undefined) => !!address && LOOPBACK_ADDRESS.test(address);
+export const isLoopbackAddress = (address: string | undefined) =>
+  !!address && LOOPBACK_ADDRESS.test(address);
 
 interface RequestLike {
   socket: { remoteAddress?: string };
@@ -93,17 +109,20 @@ export function isLocalRequest(req: RequestLike): boolean {
   );
 }
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.split(',')[0]?.trim();
+const first = (v: string | string[] | undefined) =>
+  (Array.isArray(v) ? v[0] : v)?.split(',')[0]?.trim();
 
 /** The host the browser used. Behind a local proxy (Tailscale), the forwarded one. */
 export function requestHost(req: RequestLike): string | undefined {
-  if (isLoopbackAddress(req.socket.remoteAddress)) return first(req.headers['x-forwarded-host']) ?? req.headers.host;
+  if (isLoopbackAddress(req.socket.remoteAddress))
+    return first(req.headers['x-forwarded-host']) ?? req.headers.host;
   return req.headers.host;
 }
 
 /** 'https' when the browser used HTTPS, including through a local proxy that ends TLS. */
 export function requestProtocol(req: RequestLike, direct: string): string {
-  if (isLoopbackAddress(req.socket.remoteAddress)) return first(req.headers['x-forwarded-proto']) ?? direct;
+  if (isLoopbackAddress(req.socket.remoteAddress))
+    return first(req.headers['x-forwarded-proto']) ?? direct;
   return direct;
 }
 
@@ -116,7 +135,12 @@ export class WebHosts {
   private tailscale: { name: string; serving: boolean } | null = null;
 
   constructor(
-    private readonly opts: { extra: readonly string[]; detect: boolean; port: number; fixed?: string[] },
+    private readonly opts: {
+      extra: readonly string[];
+      detect: boolean;
+      port: number;
+      fixed?: string[];
+    },
   ) {
     if (opts.detect) void this.refreshTailscale();
   }
@@ -129,7 +153,12 @@ export class WebHosts {
       if (this.cached) void this.refreshTailscale();
       this.cached = {
         at: now,
-        hosts: networkHosts({ addresses: lanAddresses(), hostname: osHostname(), tailscaleName: this.tailscale?.name ?? null, extra: this.opts.extra }),
+        hosts: networkHosts({
+          addresses: lanAddresses(),
+          hostname: osHostname(),
+          tailscaleName: this.tailscale?.name ?? null,
+          extra: this.opts.extra,
+        }),
       };
     }
     return this.cached.hosts;

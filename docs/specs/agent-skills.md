@@ -66,8 +66,9 @@ Files (`.claude/skills/backend-production/`):
   modes" and R17 "privacy and keys".
 - `scripts/quality-gates.sh`: `baseline` and `verify`. Runs typecheck, root and `cli/` unit
   tests, both integration suites (marked SKIPPED if Postgres or Redis is down, never
-  falsely PASS), a stale-OpenAPI check and a drizzle drift check, and compares failing test
-  names with the baseline (vitest `--reporter=json`, compared with node; no new dependency).
+  falsely PASS), a stale-OpenAPI check, a drizzle drift check and a Prettier format check
+  (added 2026-12-05), and compares failing test names with the baseline (vitest
+  `--reporter=json`, compared with node; no new dependency).
 - `scripts/diff-guard.mjs`: scans only added lines. Rules: `sql.raw(` with interpolation, a JS
   `Date` inside `sql\``, `fetch(` with no `signal`, `console.log` in `src/`, `.only`/`.skip`
   in tests, `@ts-ignore` or `as any` with no reason, an edited applied migration, a schema

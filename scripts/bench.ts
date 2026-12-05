@@ -47,8 +47,28 @@ await Promise.all(
 const ok = results.filter((r) => r.status === 200);
 console.log({ concurrency, total, ok: ok.length, rejected: results.length - ok.length });
 console.table({
-  'TTFT ms p50': Math.round(pct(ok.map((r) => r.ttftMs!), 50)),
-  'TTFT ms p95': Math.round(pct(ok.map((r) => r.ttftMs!), 95)),
-  'tok/s p50': Number(pct(ok.map((r) => r.tokPerSec!), 50).toFixed(1)),
-  'total ms p95': Math.round(pct(ok.map((r) => r.totalMs!), 95)),
+  'TTFT ms p50': Math.round(
+    pct(
+      ok.map((r) => r.ttftMs!),
+      50,
+    ),
+  ),
+  'TTFT ms p95': Math.round(
+    pct(
+      ok.map((r) => r.ttftMs!),
+      95,
+    ),
+  ),
+  'tok/s p50': Number(
+    pct(
+      ok.map((r) => r.tokPerSec!),
+      50,
+    ).toFixed(1),
+  ),
+  'total ms p95': Math.round(
+    pct(
+      ok.map((r) => r.totalMs!),
+      95,
+    ),
+  ),
 });

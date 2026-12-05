@@ -18,23 +18,48 @@ const receipt: Receipt = {
   createdAt: '2026-11-27T10:00:00.000Z',
 };
 const meta = {
-  type: 'meta', provider: 'ollama', model: 'llama3.2:3b', promptTokens: 1, completionTokens: 1, usageSource: 'provider',
-  queueWaitMs: 0, ttftMs: 1, generationMs: 1, totalMs: 1, contextUsed: 1, contextBudget: 10, droppedMessages: 0,
+  type: 'meta',
+  provider: 'ollama',
+  model: 'llama3.2:3b',
+  promptTokens: 1,
+  completionTokens: 1,
+  usageSource: 'provider',
+  queueWaitMs: 0,
+  ttftMs: 1,
+  generationMs: 1,
+  totalMs: 1,
+  contextUsed: 1,
+  contextBudget: 10,
+  droppedMessages: 0,
 };
 const sse = (m: object) =>
-  new Response(`event: delta\ndata: {"type":"delta","text":"Hi"}\n\nevent: meta\ndata: ${JSON.stringify(m)}\n\nevent: done\ndata: {"type":"done","assistantMessageId":null,"status":"complete"}\n\n`);
+  new Response(
+    `event: delta\ndata: {"type":"delta","text":"Hi"}\n\nevent: meta\ndata: ${JSON.stringify(m)}\n\nevent: done\ndata: {"type":"done","assistantMessageId":null,"status":"complete"}\n\n`,
+  );
 
 describe('privacy receipt in the CLI', () => {
   it('one line after the answer, named from where the CLI runs', () => {
-    expect(formatReceiptLine(receipt, true, plain)).toBe('🔒 on this computer, not sent over the internet · llama3.2:3b · 5 messages sent');
-    expect(formatReceiptLine(receipt, false, plain)).toBe("🔒 on the assistant's computer, not sent over the internet · llama3.2:3b · 5 messages sent");
-    expect(formatReceiptLine({ ...receipt, savedOn: 'server', sentMessages: 1 }, false, plain)).toBe(
+    expect(formatReceiptLine(receipt, true, plain)).toBe(
+      '🔒 on this computer, not sent over the internet · llama3.2:3b · 5 messages sent',
+    );
+    expect(formatReceiptLine(receipt, false, plain)).toBe(
+      "🔒 on the assistant's computer, not sent over the internet · llama3.2:3b · 5 messages sent",
+    );
+    expect(
+      formatReceiptLine({ ...receipt, savedOn: 'server', sentMessages: 1 }, false, plain),
+    ).toBe(
       "🔒 on the assistant's server, not sent over the internet · llama3.2:3b · 1 message sent",
     );
-    expect(formatReceiptLine({ ...receipt, where: 'your_network', host: 'gpu-box.local' }, true, plain)).toBe('🔒 on gpu-box.local (your network) · llama3.2:3b · 5 messages sent');
-    expect(formatReceiptLine({ ...receipt, where: 'internet', host: 'ollama.com', model: 'gemma4:cloud' }, true, plain)).toBe(
-      '⚠ sent to ollama.com over the internet · gemma4:cloud · 5 messages sent',
-    );
+    expect(
+      formatReceiptLine({ ...receipt, where: 'your_network', host: 'gpu-box.local' }, true, plain),
+    ).toBe('🔒 on gpu-box.local (your network) · llama3.2:3b · 5 messages sent');
+    expect(
+      formatReceiptLine(
+        { ...receipt, where: 'internet', host: 'ollama.com', model: 'gemma4:cloud' },
+        true,
+        plain,
+      ),
+    ).toBe('⚠ sent to ollama.com over the internet · gemma4:cloud · 5 messages sent');
   });
 
   it('reads the receipt from meta; an older gateway without one still works', async () => {

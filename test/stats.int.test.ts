@@ -43,9 +43,23 @@ describe('GET /v1/stats', () => {
 
   it('aggregates latency, tokens, throughput and outcomes per model', async () => {
     const a = await t.addUser('a@example.com');
-    for (const ttft of [100, 200, 300, 400]) await gen(a.userId, { ttftMs: ttft, queueWaitMs: ttft / 100 });
-    await gen(a.userId, { status: 'partial', errorCode: 'aborted', ttftMs: null, completionTokens: 5, generationMs: 500 });
-    await gen(a.userId, { status: 'error', errorCode: 'provider_error', ttftMs: null, promptTokens: null, completionTokens: null, generationMs: null });
+    for (const ttft of [100, 200, 300, 400])
+      await gen(a.userId, { ttftMs: ttft, queueWaitMs: ttft / 100 });
+    await gen(a.userId, {
+      status: 'partial',
+      errorCode: 'aborted',
+      ttftMs: null,
+      completionTokens: 5,
+      generationMs: 500,
+    });
+    await gen(a.userId, {
+      status: 'error',
+      errorCode: 'provider_error',
+      ttftMs: null,
+      promptTokens: null,
+      completionTokens: null,
+      generationMs: null,
+    });
     await gen(a.userId, { model: 'other-model', ttftMs: 50 });
 
     const body = (await stats(a.headers)).json();
@@ -64,7 +78,10 @@ describe('GET /v1/stats', () => {
     });
     expect(fake.avgTokPerSec).toBeCloseTo(18, 0); // four replies at 20 tok/s and one partial at 10 tok/s
     expect(body.models[0].model).toBe('fake-model'); // busiest first
-    expect(body.models.find((m: any) => m.model === 'other-model')).toMatchObject({ requests: 1, p50TtftMs: 50 });
+    expect(body.models.find((m: any) => m.model === 'other-model')).toMatchObject({
+      requests: 1,
+      p50TtftMs: 50,
+    });
   });
 
   it("never includes another user's generations", async () => {

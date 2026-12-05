@@ -14,14 +14,30 @@ describe.skipIf(TEST_BACKEND !== 'postgres')('rate limiting with Redis (server m
     for (const fn of cleanup.splice(0).reverse()) await fn();
   });
 
-  const env = (extra: Record<string, string> = {}) => ({ REDIS_URL: REDIS, RATE_LIMIT_MAX: '2', RATE_LIMIT_WINDOW: '1 minute', ...extra });
+  const env = (extra: Record<string, string> = {}) => ({
+    REDIS_URL: REDIS,
+    RATE_LIMIT_MAX: '2',
+    RATE_LIMIT_WINDOW: '1 minute',
+    ...extra,
+  });
 
   it('shares one limit across gateway instances: the count lives in Redis, not in each process', async () => {
     const a = await makeTestApp(new FakeProvider(), env());
     cleanup.push(a.close);
     // A second gateway on the same database and the same Redis, like a second replica.
-    const config = createConfig({ DATABASE_URL: TEST_DB_URL, LOG_LEVEL: 'silent', ALLOWED_MODELS: 'fake-model', DEFAULT_MODEL: 'fake-model', ...env() });
-    const b = await buildApp({ config, provider: new FakeProvider(), storage: a.deps.storage, ollama: offline });
+    const config = createConfig({
+      DATABASE_URL: TEST_DB_URL,
+      LOG_LEVEL: 'silent',
+      ALLOWED_MODELS: 'fake-model',
+      DEFAULT_MODEL: 'fake-model',
+      ...env(),
+    });
+    const b = await buildApp({
+      config,
+      provider: new FakeProvider(),
+      storage: a.deps.storage,
+      ollama: offline,
+    });
     cleanup.push(() => b.app.close());
 
     const { headers } = await a.addUser(`shared-${Date.now()}@example.com`); // a fresh key: a fresh count
@@ -37,9 +53,14 @@ describe.skipIf(TEST_BACKEND !== 'postgres')('rate limiting with Redis (server m
     cleanup.push(t.close);
     const one = await t.addUser(`one-${Date.now()}@example.com`);
     const two = await t.addUser(`two-${Date.now()}@example.com`);
-    for (let i = 0; i < 2; i++) await t.app.inject({ method: 'GET', url: '/v1/me', headers: one.headers });
-    expect((await t.app.inject({ method: 'GET', url: '/v1/me', headers: one.headers })).statusCode).toBe(429);
-    expect((await t.app.inject({ method: 'GET', url: '/v1/me', headers: two.headers })).statusCode).toBe(200);
+    for (let i = 0; i < 2; i++)
+      await t.app.inject({ method: 'GET', url: '/v1/me', headers: one.headers });
+    expect(
+      (await t.app.inject({ method: 'GET', url: '/v1/me', headers: one.headers })).statusCode,
+    ).toBe(429);
+    expect(
+      (await t.app.inject({ method: 'GET', url: '/v1/me', headers: two.headers })).statusCode,
+    ).toBe(200);
   });
 
   it('keeps serving when Redis is down, instead of failing every request', async () => {

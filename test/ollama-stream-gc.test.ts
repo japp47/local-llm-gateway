@@ -11,7 +11,8 @@ import { OllamaProvider } from '../src/providers/ollama.js';
 setFlagsFromString('--expose_gc');
 const gc = runInNewContext('gc') as () => void;
 
-const delta = (t: string) => `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`;
+const delta = (t: string) =>
+  `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`;
 
 describe('OllamaProvider keeps the response alive while streaming', () => {
   let server: Server;
@@ -33,7 +34,10 @@ describe('OllamaProvider keeps the response alive while streaming', () => {
   it('a garbage collection between opening and reading does not cut the answer', async () => {
     const provider = new OllamaProvider(url);
     for (let n = 0; n < 5; n++) {
-      const stream = await provider.chat({ model: 'm', messages: [{ role: 'user', content: 'hi' }] });
+      const stream = await provider.chat({
+        model: 'm',
+        messages: [{ role: 'user', content: 'hi' }],
+      });
       await new Promise((r) => setTimeout(r, 1));
       gc();
       await new Promise((r) => setTimeout(r, 1));

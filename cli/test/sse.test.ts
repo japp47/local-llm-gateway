@@ -16,14 +16,19 @@ describe('SseParser', () => {
       const p = new SseParser();
       const got = [];
       for (let i = 0; i < whole.length; i += size) got.push(...p.push(whole.slice(i, i + size)));
-      expect(got.map((e) => e.event), `chunk size ${size}`).toEqual(['delta', 'done']);
+      expect(
+        got.map((e) => e.event),
+        `chunk size ${size}`,
+      ).toEqual(['delta', 'done']);
       expect(got[0]!.data).toBe('{"text":"héllo"}');
     }
   });
 
   it('handles CRLF, comments, multi-line data and a default event name', () => {
     const p = new SseParser();
-    expect(p.push(': keep-alive\r\n\r\ndata: a\r\ndata: b\r\n\r\n')).toEqual([{ event: 'message', data: 'a\nb' }]);
+    expect(p.push(': keep-alive\r\n\r\ndata: a\r\ndata: b\r\n\r\n')).toEqual([
+      { event: 'message', data: 'a\nb' },
+    ]);
   });
 
   it('keeps an incomplete trailing event buffered', () => {

@@ -3,7 +3,12 @@ import { AppError } from '../lib/errors.js';
 import { QueueFullError, type Semaphore } from '../lib/semaphore.js';
 import type { TokenCounter } from '../lib/tokens.js';
 import type { Metrics } from '../plugins/metrics.js';
-import { ProviderError, type ChatEvent, type ChatMessage, type LLMProvider } from '../providers/types.js';
+import {
+  ProviderError,
+  type ChatEvent,
+  type ChatMessage,
+  type LLMProvider,
+} from '../providers/types.js';
 import type { ConversationsStore, GenerationsStore, MessagesStore } from '../storage/index.js';
 import { buildContext, ContextTooLargeError } from './context-builder.js';
 import type { ModelsService } from './models.service.js';
@@ -90,7 +95,10 @@ export class ConversationService {
     // OLLAMA_URL; a cloud model there forwards to ollama.com (and check() refuses it unless
     // CLOUD_MODELS=allow).
     const described = await this.d.models.describe(model);
-    const place = classifyWhere(config.OLLAMA_URL, { name: model, remoteHost: described.remoteHost });
+    const place = classifyWhere(config.OLLAMA_URL, {
+      name: model,
+      remoteHost: described.remoteHost,
+    });
 
     // One in-flight generation per conversation (lease survives crashes by expiring).
     if (!(await this.d.conversations.acquireLease(conv.id, config.LEASE_SECONDS))) {
@@ -175,7 +183,10 @@ export class ConversationService {
         const known = err instanceof ProviderError ? err : null;
         errorCode = p.signal.aborted ? 'aborted' : (known?.code ?? 'internal_error');
         status = text ? 'partial' : 'error';
-        p.log.warn({ err: (err as Error).message, detail: known?.detail, errorCode }, 'generation failed');
+        p.log.warn(
+          { err: (err as Error).message, detail: known?.detail, errorCode },
+          'generation failed',
+        );
         if (errorCode !== 'aborted') {
           await sink.event({
             type: 'error',
@@ -230,10 +241,7 @@ export class ConversationService {
         clientKind: p.client.kind,
         clientName: p.client.name,
       });
-      await this.d.conversations.touch(
-        conv.id,
-        p.content.replace(/\s+/g, ' ').trim().slice(0, 60),
-      );
+      await this.d.conversations.touch(conv.id, p.content.replace(/\s+/g, ' ').trim().slice(0, 60));
 
       this.d.metrics.duration.observe({ model, status }, generationMs / 1000);
       this.d.metrics.tokens.inc({ model, kind: 'prompt' }, promptTokens);

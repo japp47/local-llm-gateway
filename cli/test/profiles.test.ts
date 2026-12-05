@@ -1,4 +1,12 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  mkdirSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,23 +57,33 @@ describe('adding profiles', () => {
     const file = onDisk();
     expect(file.baseUrl).toBeUndefined();
     expect(file.apiKey).toBeUndefined();
-    expect(file.profiles.default).toMatchObject({ baseUrl: 'http://old:3000', apiKey: 'old-key', model: 'm1' });
+    expect(file.profiles.default).toMatchObject({
+      baseUrl: 'http://old:3000',
+      apiKey: 'old-key',
+      model: 'm1',
+    });
     expect(file.currentProfile).toBe('default');
     expect(loadConfig({}, path)).toMatchObject({ apiKey: 'old-key', baseUrl: 'http://old:3000' });
   });
 
   it('refuses duplicates and explains a clash with the migrated "default"', () => {
     seed({ apiKey: 'old-key' });
-    expect(() => addProfile('default', { baseUrl: 'http://x:1', apiKey: 'k' }, path)).toThrow(/earlier settings/);
+    expect(() => addProfile('default', { baseUrl: 'http://x:1', apiKey: 'k' }, path)).toThrow(
+      /earlier settings/,
+    );
     expect(onDisk().apiKey).toBe('old-key'); // nothing was written
   });
 
   it.each(['constructor', 'prototype'])('rejects the reserved name %s', (name) => {
-    expect(() => addProfile(name, { baseUrl: 'http://x:1', apiKey: 'k' }, path)).toThrow(/reserved/);
+    expect(() => addProfile(name, { baseUrl: 'http://x:1', apiKey: 'k' }, path)).toThrow(
+      /reserved/,
+    );
   });
 
   it('rejects __proto__ (not a valid profile name at all)', () => {
-    expect(() => addProfile('__proto__', { baseUrl: 'http://x:1', apiKey: 'k' }, path)).toThrow(/Profile name/);
+    expect(() => addProfile('__proto__', { baseUrl: 'http://x:1', apiKey: 'k' }, path)).toThrow(
+      /Profile name/,
+    );
   });
 
   it('does not treat inherited object keys as existing profiles', () => {
@@ -92,7 +110,10 @@ describe('the profile add command', () => {
     mkdirSync(dirname(cfg), { recursive: true });
     writeFileSync(
       cfg,
-      JSON.stringify({ currentProfile: 'work', profiles: { work: { baseUrl: 'http://work:3000', apiKey: 'wk' } } }),
+      JSON.stringify({
+        currentProfile: 'work',
+        profiles: { work: { baseUrl: 'http://work:3000', apiKey: 'wk' } },
+      }),
     );
 
     await profileAddCommand('personal', { apiKey: 'pk' });
@@ -136,7 +157,11 @@ describe('removing and switching profiles', () => {
 
 describe('effective config safety', () => {
   beforeEach(() => {
-    addProfile('work', { baseUrl: 'http://work.example:3000', apiKey: 'work-key', model: 'm' }, path);
+    addProfile(
+      'work',
+      { baseUrl: 'http://work.example:3000', apiKey: 'work-key', model: 'm' },
+      path,
+    );
   });
 
   it('withholds the saved key when LLM_BASE_URL points at another gateway', () => {
@@ -149,7 +174,11 @@ describe('effective config safety', () => {
 
   it('uses the env key when both URL and key are given', () => {
     const c = loadConfig({ LLM_BASE_URL: 'http://other:3000', LLM_API_KEY: 'env-key' }, path);
-    expect(c).toMatchObject({ baseUrl: 'http://other:3000', apiKey: 'env-key', keyWithheldFor: undefined });
+    expect(c).toMatchObject({
+      baseUrl: 'http://other:3000',
+      apiKey: 'env-key',
+      keyWithheldFor: undefined,
+    });
     expect(c.overrides).toEqual(['baseUrl', 'apiKey']);
   });
 
@@ -162,7 +191,11 @@ describe('effective config safety', () => {
 
   it('treats empty environment variables as unset', () => {
     const c = loadConfig({ LLM_BASE_URL: '', LLM_API_KEY: '', LLM_MODEL: '' }, path);
-    expect(c).toMatchObject({ baseUrl: 'http://work.example:3000', apiKey: 'work-key', model: 'm' });
+    expect(c).toMatchObject({
+      baseUrl: 'http://work.example:3000',
+      apiKey: 'work-key',
+      model: 'm',
+    });
   });
 
   it('does not fall back to flat credentials when the active profile is gone', () => {
@@ -179,7 +212,13 @@ describe('effective config safety', () => {
     writeFileSync(cfg, JSON.stringify({ currentProfile: 'gone', profiles: {} }));
     expect(() => getClient()).toThrow(/no longer exists/);
 
-    writeFileSync(cfg, JSON.stringify({ currentProfile: 'w', profiles: { w: { baseUrl: 'http://w:1', apiKey: 'k' } } }));
+    writeFileSync(
+      cfg,
+      JSON.stringify({
+        currentProfile: 'w',
+        profiles: { w: { baseUrl: 'http://w:1', apiKey: 'k' } },
+      }),
+    );
     vi.stubEnv('LLM_BASE_URL', 'http://elsewhere:1');
     expect(() => getClient()).toThrow(/different gateway/);
   });

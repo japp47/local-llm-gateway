@@ -62,7 +62,8 @@ export class FakeProvider implements LLMProvider {
     let i = 0;
     for (const text of this.script.chunks) {
       if (req.signal?.aborted) throw new Error('aborted');
-      if (this.script.failAfter !== undefined && i >= this.script.failAfter) throw new Error('boom');
+      if (this.script.failAfter !== undefined && i >= this.script.failAfter)
+        throw new Error('boom');
       yield { type: 'delta', text };
       i++;
     }
@@ -94,10 +95,7 @@ async function createTestStorage(): Promise<Storage> {
   throw new Error(`TEST_BACKEND=${TEST_BACKEND} is not supported (expected: postgres or sqlite)`);
 }
 
-export async function makeTestApp(
-  provider?: LLMProvider,
-  env: Record<string, string> = {},
-) {
+export async function makeTestApp(provider?: LLMProvider, env: Record<string, string> = {}) {
   const storage = await createTestStorage();
 
   const config = createConfig({
@@ -107,7 +105,13 @@ export async function makeTestApp(
     DEFAULT_MODEL: 'fake-model',
     ...env,
   });
-  const { app, deps, routes } = await buildApp({ config, provider, storage, webRoot: FIXTURE_WEB_ROOT, networkHosts: TEST_NETWORK_HOSTS });
+  const { app, deps, routes } = await buildApp({
+    config,
+    provider,
+    storage,
+    webRoot: FIXTURE_WEB_ROOT,
+    networkHosts: TEST_NETWORK_HOSTS,
+  });
 
   return {
     app,

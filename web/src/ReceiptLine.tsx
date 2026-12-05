@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { receiptLine, receiptRows, receiptText, tone, viewerFromLocation, type Receipt } from './receipt';
+import {
+  receiptLine,
+  receiptRows,
+  receiptText,
+  tone,
+  viewerFromLocation,
+  type Receipt,
+} from './receipt';
 
 /**
  * Copies text. navigator.clipboard exists only on secure pages (localhost, HTTPS); a phone
@@ -42,7 +49,12 @@ export function ReceiptLine({ receipt }: { receipt: Receipt }) {
 
   return (
     <div className={`receipt ${tone(receipt)}`}>
-      <button type="button" className="receipt-line" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="receipt-line"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         {receiptLine(receipt, viewer)}
       </button>
       {open && (
@@ -56,7 +68,11 @@ export function ReceiptLine({ receipt }: { receipt: Receipt }) {
             ))}
           </dl>
           <button type="button" onClick={() => void onCopy()}>
-            {copied === 'yes' ? 'Copied' : copied === 'no' ? "Couldn't copy: select the text above" : 'Copy receipt'}
+            {copied === 'yes'
+              ? 'Copied'
+              : copied === 'no'
+                ? "Couldn't copy: select the text above"
+                : 'Copy receipt'}
           </button>
         </div>
       )}

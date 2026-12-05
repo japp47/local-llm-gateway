@@ -28,7 +28,8 @@ function firstMigrations(folder: string, count: number): string {
   journal.entries = journal.entries.slice(0, count);
   mkdirSync(join(dir, 'meta'));
   writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal));
-  for (const e of journal.entries) copyFileSync(join(folder, `${e.tag}.sql`), join(dir, `${e.tag}.sql`));
+  for (const e of journal.entries)
+    copyFileSync(join(folder, `${e.tag}.sql`), join(dir, `${e.tag}.sql`));
   return dir;
 }
 
@@ -41,7 +42,11 @@ async function expectSeedSurvived(storage: Storage, ids: { conv: string }) {
   expect(await storage.apiKeys.findActiveByHash(sha256(KEY))).toMatchObject({ userId: user!.id });
 
   const conv = await storage.conversations.get(user!.id, ids.conv);
-  expect(conv).toMatchObject({ title: 'Old chat', defaultModel: 'old-model', parentConversationId: null });
+  expect(conv).toMatchObject({
+    title: 'Old chat',
+    defaultModel: 'old-model',
+    parentConversationId: null,
+  });
   expect(conv!.updatedAt.toISOString()).toBe('2026-01-01T10:00:00.123Z');
 
   const page = await storage.messages.listPage(ids.conv);
@@ -106,18 +111,25 @@ describe.runIf(TEST_BACKEND === 'sqlite')('sqlite migrations upgrade with data',
   it('keeps data written at the oldest migration', async () => {
     const storage = createSqliteStorage(':memory:');
     try {
-      migrateSqlite(storage.db, { migrationsFolder: firstMigrations(migrationsFolder('sqlite'), 1) });
+      migrateSqlite(storage.db, {
+        migrationsFolder: firstMigrations(migrationsFolder('sqlite'), 1),
+      });
 
       // Written for the 0000 schema with plain SQL: text ids, integer-millisecond timestamps.
       const now = Date.now();
       const [userId, keyId, convId] = [randomUUID(), randomUUID(), randomUUID()];
-      storage.db.run(sql`insert into users (id, email, created_at) values (${userId}, 'old@example.com', ${now})`);
+      storage.db.run(
+        sql`insert into users (id, email, created_at) values (${userId}, 'old@example.com', ${now})`,
+      );
       storage.db.run(sql`
         insert into api_keys (id, user_id, key_hash, created_at) values (${keyId}, ${userId}, ${sha256(KEY)}, ${now})`);
       storage.db.run(sql`
         insert into conversations (id, user_id, title, default_model, created_at, updated_at)
         values (${convId}, ${userId}, 'Old chat', 'old-model', ${now}, ${Date.parse('2026-01-01T10:00:00.123Z')})`);
-      for (const [role, content] of [['user', 'old question'], ['assistant', 'old answer']]) {
+      for (const [role, content] of [
+        ['user', 'old question'],
+        ['assistant', 'old answer'],
+      ]) {
         storage.db.run(sql`
           insert into messages (id, conversation_id, role, content, created_at)
           values (${randomUUID()}, ${convId}, ${role}, ${content}, ${now})`);

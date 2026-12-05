@@ -13,7 +13,12 @@ export const backupRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { de
       return reply.code(201).send(await createBackup(deps.storage, deps.config));
     } catch (err) {
       if (err instanceof BackupError) {
-        throw new AppError(deps.config.mode === 'server' ? 409 : 500, 'backup_failed', err.message, { hint: err.hint });
+        throw new AppError(
+          deps.config.mode === 'server' ? 409 : 500,
+          'backup_failed',
+          err.message,
+          { hint: err.hint },
+        );
       }
       throw err;
     }

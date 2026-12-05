@@ -1,11 +1,24 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
 import { chatCommand, resumeCommand } from './commands/chat.js';
-import { forkCommand, lsCommand, renameCommand, rmCommand, showCommand } from './commands/conversations.js';
-import { configPathCommand, configSetCommand, configShowCommand, modelsCommand, statsCommand } from './commands/info.js';
+import {
+  forkCommand,
+  lsCommand,
+  renameCommand,
+  rmCommand,
+  showCommand,
+} from './commands/conversations.js';
+import {
+  configPathCommand,
+  configSetCommand,
+  configShowCommand,
+  modelsCommand,
+  statsCommand,
+} from './commands/info.js';
 import { backupCommand, restoreCommand } from './commands/backup.js';
 import { doctorCommand } from './commands/doctor.js';
 import { startCommand } from './commands/start.js';
+import { packageVersion } from './gateway-files.js';
 import { openCommand } from './commands/open.js';
 import { devicesCommand, phoneCommand, revokeDeviceCommand } from './commands/phone.js';
 import { CliError } from './errors.js';
@@ -33,7 +46,11 @@ const wrap =
   };
 
 const program = new Command();
-program.name('llm').description('Chat with your local LLM gateway from the terminal').version('0.1.0').showHelpAfterError();
+program
+  .name('llm')
+  .description('Chat with your local LLM gateway from the terminal')
+  .version(packageVersion())
+  .showHelpAfterError();
 
 program
   .command('chat')
@@ -81,7 +98,12 @@ program
   .option('-q, --quiet', 'hide token/latency details')
   .action(wrap(forkCommand));
 
-program.command('rename').description('rename a conversation').argument('<id>').argument('<title...>').action(wrap(renameCommand));
+program
+  .command('rename')
+  .description('rename a conversation')
+  .argument('<id>')
+  .argument('<title...>')
+  .action(wrap(renameCommand));
 
 program
   .command('rm')
@@ -90,7 +112,11 @@ program
   .option('-y, --yes', 'do not ask for confirmation')
   .action(wrap(rmCommand));
 
-program.command('models').description('list the models the gateway allows').option('--json', 'machine-readable output').action(wrap(modelsCommand));
+program
+  .command('models')
+  .description('list the models the gateway allows')
+  .option('--json', 'machine-readable output')
+  .action(wrap(modelsCommand));
 
 program
   .command('stats')
@@ -103,27 +129,37 @@ program
 program
   .command('open')
   .description('open the web chat in your browser, already signed in')
-  .option('--print', "print the sign-in link instead of opening the browser")
+  .option('--print', 'print the sign-in link instead of opening the browser')
   .action(wrap(openCommand));
 
 program
   .command('phone')
   .description('connect a phone: shows a QR code to scan (works once, for 5 minutes)')
   .option('--print', 'print the link instead of a QR code')
-  .option('--browser', 'show the QR code in your browser instead (if the terminal one will not scan)')
+  .option(
+    '--browser',
+    'show the QR code in your browser instead (if the terminal one will not scan)',
+  )
   .action(wrap(phoneCommand));
 
 const devices = program
   .command('devices')
   .description('signed-in browsers and phones; remove one with: llm devices revoke <id>')
   .action(wrap(devicesCommand));
-devices.command('revoke').argument('<id>', 'device id or its first characters').description('sign a device out').action(wrap(revokeDeviceCommand));
+devices
+  .command('revoke')
+  .argument('<id>', 'device id or its first characters')
+  .description('sign a device out')
+  .action(wrap(revokeDeviceCommand));
 
 program
   .command('start')
   .description('start the assistant in this window (Ctrl+C stops it)')
   .option('--phone', 'also let phones on this Wi-Fi connect (pair them with llm phone)')
-  .option('--env-file <path>', 'read settings from this file (for example server mode: DATABASE_URL, REDIS_URL)')
+  .option(
+    '--env-file <path>',
+    'read settings from this file (for example server mode: DATABASE_URL, REDIS_URL)',
+  )
   .action(wrap(startCommand));
 
 program
@@ -144,37 +180,34 @@ program
   .option('--json', 'machine-readable output')
   .action(wrap(doctorCommand));
 
-const profile = program
-  .command('profile')
-  .description('manage gateway profiles');
+const profile = program.command('profile').description('manage gateway profiles');
 
 profile
   .command('add')
   .argument('<name>')
-  .option('--api-key <key>', 'API key (visible in shell history; prefer the prompt or --api-key-stdin)')
+  .option(
+    '--api-key <key>',
+    'API key (visible in shell history; prefer the prompt or --api-key-stdin)',
+  )
   .option('--api-key-stdin', 'read the API key from stdin')
   .option('--base-url <url>', 'gateway base URL (default: http://localhost:3000)')
   .option('--model <name>', 'default CLI model')
   .option('--local', "save no key: always use the single-user gateway's own key (llm start)")
   .action(wrap(profileAddCommand));
 
-profile
-  .command('use')
-  .argument('<name>')
-  .action(wrap(profileUseCommand));
+profile.command('use').argument('<name>').action(wrap(profileUseCommand));
 
-profile
-  .command('list')
-  .action(wrap(profileListCommand));
+profile.command('list').action(wrap(profileListCommand));
 
-profile
-  .command('current')
-  .action(wrap(profileCurrentCommand));
+profile.command('current').action(wrap(profileCurrentCommand));
 
 profile
   .command('remove')
   .argument('<name>')
-  .option('--force', 'remove the active profile even if others exist (none will be active afterwards)')
+  .option(
+    '--force',
+    'remove the active profile even if others exist (none will be active afterwards)',
+  )
   .action(wrap(profileRemoveCommand));
 
 program

@@ -9,7 +9,12 @@
 // Codes and tokens are 256-bit random values; only their SHA-256 hashes are stored.
 import { randomBytes } from 'node:crypto';
 import { sha256 } from '../lib/hash.js';
-import type { CodePurpose, SessionOrigin, WebSessionInfo, WebSessionsStore } from '../storage/index.js';
+import type {
+  CodePurpose,
+  SessionOrigin,
+  WebSessionInfo,
+  WebSessionsStore,
+} from '../storage/index.js';
 
 export const CODE_TTL_MS: Record<CodePurpose, number> = { open: 60_000, pair: 5 * 60_000 };
 export const SESSION_IDLE_MS = 30 * 24 * 3_600_000;
@@ -47,7 +52,10 @@ export class WebSessionService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async createCode(userId: string, purpose: CodePurpose = 'open'): Promise<{ code: string; expiresAt: Date }> {
+  async createCode(
+    userId: string,
+    purpose: CodePurpose = 'open',
+  ): Promise<{ code: string; expiresAt: Date }> {
     const now = this.now();
     const code = token();
     const expiresAt = new Date(now.getTime() + CODE_TTL_MS[purpose]);
@@ -66,10 +74,16 @@ export class WebSessionService {
     if (!hit) return { kind: 'invalid' };
     if (hit.purpose === 'open' && !from.local) return { kind: 'local_only' };
     const raw = token();
-    await this.store.createSession(hit.userId, sha256(raw), now, new Date(now.getTime() + SESSION_IDLE_MS), {
-      name: deviceName(from.userAgent),
-      createdFrom: from.local ? 'local' : 'network',
-    });
+    await this.store.createSession(
+      hit.userId,
+      sha256(raw),
+      now,
+      new Date(now.getTime() + SESSION_IDLE_MS),
+      {
+        name: deviceName(from.userAgent),
+        createdFrom: from.local ? 'local' : 'network',
+      },
+    );
     return { kind: 'ok', token: raw, maxAgeSeconds: SESSION_IDLE_MS / 1000 };
   }
 
@@ -80,7 +94,12 @@ export class WebSessionService {
     if (now.getTime() - s.lastSeenAt.getTime() >= TOUCH_EVERY_MS) {
       await this.store.touchSession(s.id, now, new Date(now.getTime() + SESSION_IDLE_MS));
     }
-    return { userId: s.userId, sessionId: s.id, createdFrom: s.createdFrom, deviceName: s.deviceName };
+    return {
+      userId: s.userId,
+      sessionId: s.id,
+      createdFrom: s.createdFrom,
+      deviceName: s.deviceName,
+    };
   }
 
   signOut(rawToken: string): Promise<boolean> {

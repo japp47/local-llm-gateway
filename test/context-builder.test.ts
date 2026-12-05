@@ -12,7 +12,11 @@ const base = { counter, maxContextTokens: 120, reserveOutputTokens: 40 }; // bud
 
 describe('buildContext', () => {
   it('keeps everything when it fits', () => {
-    const r = buildContext({ ...base, history: [msg('user', 30), msg('assistant', 30)], userMessage: msg('user', 30) });
+    const r = buildContext({
+      ...base,
+      history: [msg('user', 30), msg('assistant', 30)],
+      userMessage: msg('user', 30),
+    });
     expect(r.messages).toHaveLength(3);
     expect(r.droppedMessages).toBe(0);
   });

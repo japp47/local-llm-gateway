@@ -29,7 +29,10 @@ export interface DoctorInput {
   timeoutMs?: number;
 }
 
-const MODE_LABEL: Record<GatewayMode, string> = { single: 'single-user mode', server: 'server mode' };
+const MODE_LABEL: Record<GatewayMode, string> = {
+  single: 'single-user mode',
+  server: 'server mode',
+};
 
 function isLoopback(url: string): boolean {
   try {
@@ -83,7 +86,11 @@ type Probe =
   | { kind: 'other' } // something answers, but not our gateway
   | { kind: 'down' };
 
-async function probeGateway(baseUrl: string, fetchImpl: typeof fetch, timeoutMs: number): Promise<Probe> {
+async function probeGateway(
+  baseUrl: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<Probe> {
   let res: Response;
   try {
     res = await fetchImpl(`${baseUrl}/healthz`, { signal: AbortSignal.timeout(timeoutMs) });
@@ -93,7 +100,10 @@ async function probeGateway(baseUrl: string, fetchImpl: typeof fetch, timeoutMs:
   try {
     const body = (await res.json()) as { ok?: unknown; mode?: unknown };
     if (res.ok && body.ok === true) {
-      return { kind: 'ours', mode: body.mode === 'single' || body.mode === 'server' ? body.mode : undefined };
+      return {
+        kind: 'ours',
+        mode: body.mode === 'single' || body.mode === 'server' ? body.mode : undefined,
+      };
     }
   } catch {
     // not JSON: not our gateway
@@ -110,7 +120,8 @@ function lockNote(dataDir: string, baseUrl: string, alive: (pid: number) => bool
     return '';
   }
   if (typeof lock.pid !== 'number') return '';
-  if (!alive(lock.pid)) return ' It seems to have stopped without shutting down cleanly; it recovers by itself on the next start.';
+  if (!alive(lock.pid))
+    return ' It seems to have stopped without shutting down cleanly; it recovers by itself on the next start.';
   const port = typeof lock.port === 'number' ? lock.port : undefined;
   const wanted = Number(new URL(baseUrl).port || 80);
   if (port && port !== wanted) {
@@ -119,21 +130,49 @@ function lockNote(dataDir: string, baseUrl: string, alive: (pid: number) => bool
   return ` A single-user gateway process (PID ${lock.pid}) is running but not answering; restart it.`;
 }
 
-async function directOllamaCheck(ollamaUrl: string, fetchImpl: typeof fetch, timeoutMs: number): Promise<Check[]> {
+async function directOllamaCheck(
+  ollamaUrl: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<Check[]> {
   try {
-    const v = (await (await fetchImpl(`${ollamaUrl}/api/version`, { signal: AbortSignal.timeout(timeoutMs) })).json()) as { version?: string };
-    const tags = (await (await fetchImpl(`${ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(timeoutMs) })).json()) as {
+    const v = (await (
+      await fetchImpl(`${ollamaUrl}/api/version`, { signal: AbortSignal.timeout(timeoutMs) })
+    ).json()) as { version?: string };
+    const tags = (await (
+      await fetchImpl(`${ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(timeoutMs) })
+    ).json()) as {
       models?: { name: string }[];
     };
     const chat = (tags.models ?? []).filter((m) => !/embed/i.test(m.name));
     return [
-      { id: 'ollama', status: 'ok', message: v.version ? `Ollama ${v.version} is running.` : 'Ollama is running.' },
+      {
+        id: 'ollama',
+        status: 'ok',
+        message: v.version ? `Ollama ${v.version} is running.` : 'Ollama is running.',
+      },
       chat.length > 0
-        ? { id: 'model', status: 'ok', message: `${chat.length} chat model${chat.length > 1 ? 's' : ''} downloaded (${chat.map((m) => m.name).join(', ')}).` }
-        : { id: 'model', status: 'fail', message: 'No chat model is downloaded yet.', hint: 'Run: ollama pull llama3.2:3b  (start the assistant to see which model fits this computer best)' },
+        ? {
+            id: 'model',
+            status: 'ok',
+            message: `${chat.length} chat model${chat.length > 1 ? 's' : ''} downloaded (${chat.map((m) => m.name).join(', ')}).`,
+          }
+        : {
+            id: 'model',
+            status: 'fail',
+            message: 'No chat model is downloaded yet.',
+            hint: 'Run: ollama pull llama3.2:3b  (start the assistant to see which model fits this computer best)',
+          },
     ];
   } catch {
-    return [{ id: 'ollama', status: 'fail', message: "Ollama isn't running.", hint: 'Open the Ollama app (or run: ollama serve), then try again.' }];
+    return [
+      {
+        id: 'ollama',
+        status: 'fail',
+        message: "Ollama isn't running.",
+        hint: 'Open the Ollama app (or run: ollama serve), then try again.',
+      },
+    ];
   }
 }
 
@@ -177,15 +216,30 @@ export async function runDoctor(input: DoctorInput): Promise<Check[]> {
   }).catch(() => null);
   if (!me?.ok) {
     if (me?.status === 401) {
-      const [message, ...rest] = (await explainRejectedKey({ ...input, fetchImpl, timeoutMs })).split('\n');
-      checks.push({ id: 'key', status: 'fail', message: message!, hint: rest.map((l) => l.trim().replace(/^→ /, '')).join(' ') });
+      const [message, ...rest] = (
+        await explainRejectedKey({ ...input, fetchImpl, timeoutMs })
+      ).split('\n');
+      checks.push({
+        id: 'key',
+        status: 'fail',
+        message: message!,
+        hint: rest.map((l) => l.trim().replace(/^→ /, '')).join(' '),
+      });
     } else {
-      checks.push({ id: 'key', status: 'fail', message: `The gateway couldn't check your key (HTTP ${me?.status ?? 'no answer'}).` });
+      checks.push({
+        id: 'key',
+        status: 'fail',
+        message: `The gateway couldn't check your key (HTTP ${me?.status ?? 'no answer'}).`,
+      });
     }
     return checks;
   }
   const user = (await me.json()) as { email?: string };
-  checks.push({ id: 'key', status: 'ok', message: `Your key works${user.email ? ` (signed in as ${user.email})` : ''}.` });
+  checks.push({
+    id: 'key',
+    status: 'ok',
+    message: `Your key works${user.email ? ` (signed in as ${user.email})` : ''}.`,
+  });
 
   // The gateway's own checks: Ollama and models as the gateway sees them, and its database.
   const res = await fetchImpl(`${c.baseUrl}/v1/doctor`, {
@@ -193,9 +247,18 @@ export async function runDoctor(input: DoctorInput): Promise<Check[]> {
     signal: AbortSignal.timeout(timeoutMs * 3), // it talks to Ollama and the database itself
   }).catch(() => null);
   if (res?.status === 404) {
-    checks.push({ id: 'gateway-checks', status: 'warn', message: 'This gateway is an older version without full checks.', hint: 'Update the assistant.' });
+    checks.push({
+      id: 'gateway-checks',
+      status: 'warn',
+      message: 'This gateway is an older version without full checks.',
+      hint: 'Update the assistant.',
+    });
   } else if (!res?.ok) {
-    checks.push({ id: 'gateway-checks', status: 'fail', message: `The gateway's own checks didn't run (HTTP ${res?.status ?? 'no answer'}).` });
+    checks.push({
+      id: 'gateway-checks',
+      status: 'fail',
+      message: `The gateway's own checks didn't run (HTTP ${res?.status ?? 'no answer'}).`,
+    });
   } else {
     checks.push(...((await res.json()) as { checks: Check[] }).checks);
   }

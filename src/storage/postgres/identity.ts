@@ -31,7 +31,9 @@ export class PgApiKeysStore implements ApiKeysStore {
     return row!;
   }
 
-  async findActiveByHash(keyHash: string): Promise<{ id: string; userId: string; label: string | null } | null> {
+  async findActiveByHash(
+    keyHash: string,
+  ): Promise<{ id: string; userId: string; label: string | null } | null> {
     const [row] = await this.db
       .select({ id: apiKeys.id, userId: apiKeys.userId, label: apiKeys.label })
       .from(apiKeys)
@@ -50,6 +52,10 @@ export class PgApiKeysStore implements ApiKeysStore {
   }
 
   async listForUser(userId: string): Promise<ApiKey[]> {
-    return this.db.select().from(apiKeys).where(eq(apiKeys.userId, userId)).orderBy(asc(apiKeys.createdAt));
+    return this.db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.userId, userId))
+      .orderBy(asc(apiKeys.createdAt));
   }
 }

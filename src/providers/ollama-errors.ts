@@ -32,7 +32,11 @@ export const modelNotInstalled = (model: string, detail?: string) =>
 export function classifyFetchFailure(err: unknown): ProviderError {
   const e = err as { name?: string; message?: string; cause?: { code?: string } };
   const code = e.cause?.code;
-  if (e.name === 'TimeoutError' || (code && UNREACHABLE.has(code)) || e.message === 'fetch failed') {
+  if (
+    e.name === 'TimeoutError' ||
+    (code && UNREACHABLE.has(code)) ||
+    e.message === 'fetch failed'
+  ) {
     return ollamaUnavailable(code ?? e.message);
   }
   return new ProviderError('provider_error', 'Could not talk to Ollama.', undefined, e.message);
@@ -41,7 +45,8 @@ export function classifyFetchFailure(err: unknown): ProviderError {
 /** Ollama answered with an error status before streaming anything. */
 export function classifyHttpFailure(status: number, body: string, model: string): ProviderError {
   const detail = `HTTP ${status}: ${body.slice(0, 300)}`;
-  if (status === 404 || /not_found_error|not found/i.test(body)) return modelNotInstalled(model, detail);
+  if (status === 404 || /not_found_error|not found/i.test(body))
+    return modelNotInstalled(model, detail);
   // Ollama checks memory before loading: "model requires more system memory (X) than is available (Y)"
   if (/more system memory|out of memory|insufficient memory|not enough memory/i.test(body)) {
     return new ProviderError(
@@ -51,7 +56,12 @@ export function classifyHttpFailure(status: number, body: string, model: string)
       detail,
     );
   }
-  return new ProviderError('provider_error', `Ollama could not answer (error ${status}).`, undefined, detail);
+  return new ProviderError(
+    'provider_error',
+    `Ollama could not answer (error ${status}).`,
+    undefined,
+    detail,
+  );
 }
 
 /** The stream broke after it started. Whatever arrived is saved by the caller. */

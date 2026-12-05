@@ -87,7 +87,9 @@ export class SqliteConversationsStore implements ConversationsStore {
         // Inserted in order, so the copies get increasing seq values.
         for (let i = 0; i < history.length; i += COPY_CHUNK) {
           tx.insert(messages)
-            .values(history.slice(i, i + COPY_CHUNK).map((m) => ({ ...m, conversationId: fork.id })))
+            .values(
+              history.slice(i, i + COPY_CHUNK).map((m) => ({ ...m, conversationId: fork.id })),
+            )
             .run();
         }
 

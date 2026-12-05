@@ -27,7 +27,8 @@ export interface OllamaInfo {
 }
 
 const fromError = (id: string, err: unknown): Check => {
-  if (err instanceof ProviderError) return { id, status: 'fail', message: err.message, ...(err.hint ? { hint: err.hint } : {}) };
+  if (err instanceof ProviderError)
+    return { id, status: 'fail', message: err.message, ...(err.hint ? { hint: err.hint } : {}) };
   return { id, status: 'fail', message: `Unexpected problem: ${(err as Error).message}` };
 };
 
@@ -40,14 +41,27 @@ export async function ollamaCheck(ollama: OllamaInfo): Promise<Check> {
 }
 
 /** Is there a chat model to answer with, and does it fit? Assumes Ollama answered. */
-export async function modelCheck(models: ModelsService, ollama: OllamaInfo, defaultModel: string | undefined): Promise<Check> {
+export async function modelCheck(
+  models: ModelsService,
+  ollama: OllamaInfo,
+  defaultModel: string | undefined,
+): Promise<Check> {
   const id = 'model';
   try {
     if (defaultModel) {
       const installed = await ollama.installed();
       return installed.some((m) => normalizeName(m.name) === normalizeName(defaultModel))
-        ? { id, status: 'ok', message: `Model ${defaultModel} is downloaded (set by DEFAULT_MODEL).` }
-        : { id, status: 'fail', message: `The default model ${defaultModel} isn't downloaded yet.`, hint: `Run: ollama pull ${defaultModel}` };
+        ? {
+            id,
+            status: 'ok',
+            message: `Model ${defaultModel} is downloaded (set by DEFAULT_MODEL).`,
+          }
+        : {
+            id,
+            status: 'fail',
+            message: `The default model ${defaultModel} isn't downloaded yet.`,
+            hint: `Run: ollama pull ${defaultModel}`,
+          };
     }
     const pick = await models.describePick();
     switch (pick.kind) {
@@ -58,7 +72,12 @@ export async function modelCheck(models: ModelsService, ollama: OllamaInfo, defa
           message: `Model ${pick.model} is ready: needs about ${gb(pick.needBytes)} of ${gb(pick.budgetBytes)} GB${pick.why === 'largest_that_fits' ? ' (the largest that fits)' : ''}.`,
         };
       case 'none_installed':
-        return { id, status: 'fail', message: 'No chat model is downloaded yet.', hint: `Run: ollama pull ${pick.suggestion}` };
+        return {
+          id,
+          status: 'fail',
+          message: 'No chat model is downloaded yet.',
+          hint: `Run: ollama pull ${pick.suggestion}`,
+        };
       case 'none_fit':
         return {
           id,
@@ -73,12 +92,19 @@ export async function modelCheck(models: ModelsService, ollama: OllamaInfo, defa
 }
 
 /** Only says something once the model has been loaded (after a first answer). */
-export async function fitCheck(ollama: OllamaInfo, model: string, expectedContext: number): Promise<Check | null> {
+export async function fitCheck(
+  ollama: OllamaInfo,
+  model: string,
+  expectedContext: number,
+): Promise<Check | null> {
   try {
-    const loaded = (await ollama.loaded()).find((m) => normalizeName(m.name) === normalizeName(model));
+    const loaded = (await ollama.loaded()).find(
+      (m) => normalizeName(m.name) === normalizeName(model),
+    );
     const warnings = fitWarnings(loaded, expectedContext);
     if (!loaded) return null;
-    if (warnings.length === 0) return { id: 'fit', status: 'ok', message: `${model} is loaded and fully on the GPU.` };
+    if (warnings.length === 0)
+      return { id: 'fit', status: 'ok', message: `${model} is loaded and fully on the GPU.` };
     return { id: 'fit', status: 'warn', message: warnings.join(' ') };
   } catch {
     return null;
@@ -90,7 +116,9 @@ export async function fitCheck(ollama: OllamaInfo, model: string, expectedContex
  * ~/.ollama/server.json. Best effort: only meaningful when Ollama runs here as this user, and
  * OLLAMA_NO_CLOUD set on the Ollama process can't be seen from here.
  */
-export function readOllamaCloudSwitch(path = join(homedir(), '.ollama', 'server.json')): boolean | undefined {
+export function readOllamaCloudSwitch(
+  path = join(homedir(), '.ollama', 'server.json'),
+): boolean | undefined {
   try {
     const json = JSON.parse(readFileSync(path, 'utf8')) as { disable_ollama_cloud?: unknown };
     return json.disable_ollama_cloud === true ? true : undefined;
@@ -120,19 +148,31 @@ export async function privacyCheck(d: {
     return {
       id,
       status: 'warn',
-      message: "Cloud models are allowed (CLOUD_MODELS=allow): answers from them are sent to Ollama's servers (ollama.com).",
+      message:
+        "Cloud models are allowed (CLOUD_MODELS=allow): answers from them are sent to Ollama's servers (ollama.com).",
       hint: 'To keep every message on your own computers, remove CLOUD_MODELS=allow and restart the assistant.',
     };
   }
-  const parts = [where === 'this_computer' ? 'Messages are answered on this computer.' : `Messages are answered by Ollama on ${host}, a computer on your network.`];
+  const parts = [
+    where === 'this_computer'
+      ? 'Messages are answered on this computer.'
+      : `Messages are answered by Ollama on ${host}, a computer on your network.`,
+  ];
   const cloud = await d.models.cloudModels().catch(() => []);
-  if (cloud.length > 0) parts.push(`${cloud.length} cloud model${cloud.length > 1 ? 's' : ''} in Ollama (${cloud.join(', ')}) ${cloud.length > 1 ? 'are' : 'is'} blocked.`);
-  if (where === 'this_computer' && (d.cloudSwitchedOff ?? readOllamaCloudSwitch)()) parts.push("Ollama's own cloud features are switched off too.");
+  if (cloud.length > 0)
+    parts.push(
+      `${cloud.length} cloud model${cloud.length > 1 ? 's' : ''} in Ollama (${cloud.join(', ')}) ${cloud.length > 1 ? 'are' : 'is'} blocked.`,
+    );
+  if (where === 'this_computer' && (d.cloudSwitchedOff ?? readOllamaCloudSwitch)())
+    parts.push("Ollama's own cloud features are switched off too.");
   return { id, status: 'ok', message: parts.join(' ') };
 }
 
 export async function databaseCheck(
-  storage: { ping(): Promise<boolean>; migrationStatus(): Promise<{ applied: number; available: number }> },
+  storage: {
+    ping(): Promise<boolean>;
+    migrationStatus(): Promise<{ applied: number; available: number }>;
+  },
   mode: 'single' | 'server',
 ): Promise<Check> {
   const id = 'database';
@@ -142,7 +182,10 @@ export async function databaseCheck(
       id,
       status: 'fail',
       message: `The database (${kind}) isn't answering.`,
-      hint: mode === 'server' ? 'Check that Postgres is running: docker compose up -d postgres' : 'Restart the assistant.',
+      hint:
+        mode === 'server'
+          ? 'Check that Postgres is running: docker compose up -d postgres'
+          : 'Restart the assistant.',
     };
   }
   try {
@@ -152,7 +195,10 @@ export async function databaseCheck(
         id,
         status: 'fail',
         message: `The database needs an update (${applied} of ${available} changes applied).`,
-        hint: mode === 'server' ? 'Run: npm run db:migrate' : 'Restart the assistant; it updates the database when it starts.',
+        hint:
+          mode === 'server'
+            ? 'Run: npm run db:migrate'
+            : 'Restart the assistant; it updates the database when it starts.',
       };
     }
     if (applied > available) {
@@ -184,7 +230,9 @@ export async function gatewayChecks(d: {
   if (checks[0]!.status === 'ok') {
     const model = await modelCheck(d.models, d.ollama, d.defaultModel);
     checks.push(model);
-    const name = d.defaultModel ?? (model.status === 'ok' ? (await d.models.getDefault().catch(() => null))?.id : undefined);
+    const name =
+      d.defaultModel ??
+      (model.status === 'ok' ? (await d.models.getDefault().catch(() => null))?.id : undefined);
     const fit = name ? await fitCheck(d.ollama, name, d.contextTokens) : null;
     if (fit) checks.push(fit);
     checks.push(await privacyCheck(d));

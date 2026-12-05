@@ -53,9 +53,13 @@ describe('mode selection', () => {
   });
 
   it('puts the data folder where each OS expects it, unless DATA_DIR says otherwise', () => {
-    expect(defaultDataDir('darwin', {}, '/Users/me')).toBe('/Users/me/Library/Application Support/llm-gateway');
+    expect(defaultDataDir('darwin', {}, '/Users/me')).toBe(
+      '/Users/me/Library/Application Support/llm-gateway',
+    );
     expect(defaultDataDir('linux', {}, '/home/me')).toBe('/home/me/.local/share/llm-gateway');
-    expect(defaultDataDir('linux', { XDG_DATA_HOME: '/data' }, '/home/me')).toBe('/data/llm-gateway');
+    expect(defaultDataDir('linux', { XDG_DATA_HOME: '/data' }, '/home/me')).toBe(
+      '/data/llm-gateway',
+    );
     expect(createConfig({ DATA_DIR: '/tmp/x' }).dataDir).toBe('/tmp/x');
   });
 });
@@ -78,24 +82,44 @@ describe('single-user storage', () => {
 
     const first = await buildApp({ config, provider });
     const a = await addUser(first.deps, 'me@local');
-    const conv = await first.app.inject({ method: 'POST', url: '/v1/conversations', headers: a.headers, payload: { title: 'Keep me' } });
+    const conv = await first.app.inject({
+      method: 'POST',
+      url: '/v1/conversations',
+      headers: a.headers,
+      payload: { title: 'Keep me' },
+    });
     const id = conv.json().id as string;
-    await first.app.inject({ method: 'POST', url: `/v1/conversations/${id}/messages`, headers: a.headers, payload: { content: 'hi' } });
+    await first.app.inject({
+      method: 'POST',
+      url: `/v1/conversations/${id}/messages`,
+      headers: a.headers,
+      payload: { content: 'hi' },
+    });
     expect(JSON.parse(readFileSync(lockPath(config), 'utf8')).pid).toBe(process.pid);
     await first.app.close();
     expect(existsSync(lockPath(config))).toBe(false);
 
     const second = await buildApp({ config, provider });
     cleanup.push(() => second.app.close());
-    const again = await second.app.inject({ method: 'GET', url: `/v1/conversations/${id}`, headers: a.headers });
+    const again = await second.app.inject({
+      method: 'GET',
+      url: `/v1/conversations/${id}`,
+      headers: a.headers,
+    });
     expect(again.statusCode).toBe(200);
     expect(again.json()).toMatchObject({ title: 'Keep me', messageCount: 2 });
   });
 
   it('says which mode it runs in on /healthz, so the CLI can explain a rejected key', async () => {
-    const { app } = await buildApp({ config: singleConfig(tempDataDir()), provider: new FakeProvider() });
+    const { app } = await buildApp({
+      config: singleConfig(tempDataDir()),
+      provider: new FakeProvider(),
+    });
     cleanup.push(() => app.close());
-    expect((await app.inject({ method: 'GET', url: '/healthz' })).json()).toEqual({ ok: true, mode: 'single' });
+    expect((await app.inject({ method: 'GET', url: '/healthz' })).json()).toEqual({
+      ok: true,
+      mode: 'single',
+    });
   });
 });
 
@@ -107,7 +131,9 @@ describe('one gateway per data folder', () => {
     writeFileSync(lockPath(config), JSON.stringify({ pid: other.pid }));
 
     await expect(openStorage(config)).rejects.toThrow(StartupError);
-    await expect(openStorage(config)).rejects.toThrow(/Another gateway is already using this data folder/);
+    await expect(openStorage(config)).rejects.toThrow(
+      /Another gateway is already using this data folder/,
+    );
   });
 
   it('takes over the lock left behind by a crashed gateway', async () => {
@@ -139,13 +165,20 @@ describe('one gateway per data folder', () => {
 
 describe('zero-config identity', () => {
   const readCreds = (config: ReturnType<typeof singleConfig>) =>
-    JSON.parse(readFileSync(localCredentialsPath(config), 'utf8')) as { baseUrl: string; apiKey: string };
+    JSON.parse(readFileSync(localCredentialsPath(config), 'utf8')) as {
+      baseUrl: string;
+      apiKey: string;
+    };
 
   /** Starts a gateway, returns what GET /v1/me says for `key`, and stops it again. */
   async function meWith(config: ReturnType<typeof singleConfig>, key: string) {
     const { app } = await buildApp({ config, provider: new FakeProvider() });
     try {
-      return await app.inject({ method: 'GET', url: '/v1/me', headers: { authorization: `Bearer ${key}` } });
+      return await app.inject({
+        method: 'GET',
+        url: '/v1/me',
+        headers: { authorization: `Bearer ${key}` },
+      });
     } finally {
       await app.close();
     }
@@ -197,7 +230,11 @@ describe('zero-config identity', () => {
 
   it('does nothing in server mode', async () => {
     const dir = tempDataDir();
-    const config = createConfig({ DATABASE_URL: 'postgres://unused@127.0.0.1:1/x', DATA_DIR: dir, LOG_LEVEL: 'silent' });
+    const config = createConfig({
+      DATABASE_URL: 'postgres://unused@127.0.0.1:1/x',
+      DATA_DIR: dir,
+      LOG_LEVEL: 'silent',
+    });
     const storage = createSqliteStorage(':memory:'); // stands in for Postgres: nothing may be created
     await storage.migrate();
     const { app } = await buildApp({ config, storage, provider: new FakeProvider() });

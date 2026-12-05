@@ -1,0 +1,15 @@
+# Build output and dependencies
+node_modules/
+dist/
+cli/dist/
+cli/node_modules/
+coverage/
+
+# Generated: rewritten by tools, never by hand
+docs/openapi.json
+drizzle/
+package-lock.json
+cli/package-lock.json
+
+# Prose: kept as written (Prettier would re-align tables and lists)
+*.md

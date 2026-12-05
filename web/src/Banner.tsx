@@ -8,7 +8,10 @@ export interface Problem {
 /** The gateway's plain message and what to do about it, e.g. "Ollama isn't running." */
 export function Banner({ problem, onClose }: { problem: Problem; onClose(): void }) {
   return (
-    <div className={problem.tone === 'info' ? 'banner info' : 'banner'} role={problem.tone === 'info' ? 'status' : 'alert'}>
+    <div
+      className={problem.tone === 'info' ? 'banner info' : 'banner'}
+      role={problem.tone === 'info' ? 'status' : 'alert'}
+    >
       <div>
         <strong>{problem.message}</strong>
         {problem.hint && <div className="hint">{problem.hint}</div>}

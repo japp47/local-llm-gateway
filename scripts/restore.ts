@@ -7,7 +7,9 @@ import { BackupError, restoreBackup } from '../src/services/backup.js';
 
 const file = process.argv[2];
 if (!file) {
-  console.error('Usage: llm restore <backup file>\nBackups are in the data folder, under backups/ (see: llm backup).');
+  console.error(
+    'Usage: llm restore <backup file>\nBackups are in the data folder, under backups/ (see: llm backup).',
+  );
   process.exit(1);
 }
 

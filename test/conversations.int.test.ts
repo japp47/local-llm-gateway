@@ -16,7 +16,12 @@ describe('conversations API', () => {
   });
 
   const create = async (headers: Record<string, string>, body: object = {}) => {
-    const res = await t.app.inject({ method: 'POST', url: '/v1/conversations', headers, payload: body });
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/v1/conversations',
+      headers,
+      payload: body,
+    });
     return res.json() as { id: string };
   };
   const send = (headers: Record<string, string>, id: string, content: string, extra: object = {}) =>
@@ -48,7 +53,11 @@ describe('conversations API', () => {
       const a = await t.addUser('a@example.com');
       const conv = await create(a.headers, { title: 'First' });
 
-      const list = await t.app.inject({ method: 'GET', url: '/v1/conversations', headers: a.headers });
+      const list = await t.app.inject({
+        method: 'GET',
+        url: '/v1/conversations',
+        headers: a.headers,
+      });
       expect(list.json().data).toHaveLength(1);
 
       const renamed = await t.app.inject({
@@ -59,15 +68,27 @@ describe('conversations API', () => {
       });
       expect(renamed.json().title).toBe('Renamed');
 
-      const del = await t.app.inject({ method: 'DELETE', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+      const del = await t.app.inject({
+        method: 'DELETE',
+        url: `/v1/conversations/${conv.id}`,
+        headers: a.headers,
+      });
       expect(del.statusCode).toBe(204);
-      const gone = await t.app.inject({ method: 'GET', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+      const gone = await t.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${conv.id}`,
+        headers: a.headers,
+      });
       expect(gone.statusCode).toBe(404);
     });
 
     it('validates ids, bodies and models', async () => {
       const a = await t.addUser('a@example.com');
-      const badId = await t.app.inject({ method: 'GET', url: '/v1/conversations/not-a-uuid', headers: a.headers });
+      const badId = await t.app.inject({
+        method: 'GET',
+        url: '/v1/conversations/not-a-uuid',
+        headers: a.headers,
+      });
       expect(badId.statusCode).toBe(400);
 
       const conv = await create(a.headers);
@@ -89,10 +110,30 @@ describe('conversations API', () => {
       const b = await t.addUser('b@example.com');
       const conv = await create(a.headers, { title: 'private' });
 
-      expect((await t.app.inject({ method: 'GET', url: `/v1/conversations/${conv.id}`, headers: b.headers })).statusCode).toBe(404);
+      expect(
+        (
+          await t.app.inject({
+            method: 'GET',
+            url: `/v1/conversations/${conv.id}`,
+            headers: b.headers,
+          })
+        ).statusCode,
+      ).toBe(404);
       expect((await send(b.headers, conv.id, 'hi')).statusCode).toBe(404);
-      expect((await t.app.inject({ method: 'DELETE', url: `/v1/conversations/${conv.id}`, headers: b.headers })).statusCode).toBe(404);
-      const list = await t.app.inject({ method: 'GET', url: '/v1/conversations', headers: b.headers });
+      expect(
+        (
+          await t.app.inject({
+            method: 'DELETE',
+            url: `/v1/conversations/${conv.id}`,
+            headers: b.headers,
+          })
+        ).statusCode,
+      ).toBe(404);
+      const list = await t.app.inject({
+        method: 'GET',
+        url: '/v1/conversations',
+        headers: b.headers,
+      });
       expect(list.json().data).toHaveLength(0);
     });
   });
@@ -101,7 +142,10 @@ describe('conversations API', () => {
     beforeEach(() => setup());
 
     it('streams a reply, persists both messages, and records a generation', async () => {
-      provider.script = { chunks: ['Hello', ' world'], usage: { promptTokens: 9, completionTokens: 2 } };
+      provider.script = {
+        chunks: ['Hello', ' world'],
+        usage: { promptTokens: 9, completionTokens: 2 },
+      };
       const a = await t.addUser('a@example.com');
       const conv = await create(a.headers);
 
@@ -114,10 +158,19 @@ describe('conversations API', () => {
       expect(events.map((e) => e.event)).toEqual(['start', 'delta', 'delta', 'meta', 'done']);
       expect(events[0]!.data.requestId).toBe(requestId);
       const meta = events.find((e) => e.event === 'meta')!.data;
-      expect(meta).toMatchObject({ provider: 'fake', promptTokens: 9, completionTokens: 2, usageSource: 'provider' });
+      expect(meta).toMatchObject({
+        provider: 'fake',
+        promptTokens: 9,
+        completionTokens: 2,
+        usageSource: 'provider',
+      });
       expect(events.at(-1)!.data.status).toBe('complete');
 
-      const full = await t.app.inject({ method: 'GET', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+      const full = await t.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${conv.id}`,
+        headers: a.headers,
+      });
       const body = full.json();
       expect(body.title).toBe('say hello');
       expect(body.messages.map((m: any) => [m.role, m.content, m.status])).toEqual([
@@ -125,9 +178,16 @@ describe('conversations API', () => {
         ['assistant', 'Hello world', 'complete'],
       ]);
 
-      const rows = (await t.deps.repos.generations.listByUser(a.userId)).filter((g) => g.requestId === requestId);
+      const rows = (await t.deps.repos.generations.listByUser(a.userId)).filter(
+        (g) => g.requestId === requestId,
+      );
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ provider: 'fake', model: 'fake-model', status: 'complete', promptTokens: 9 });
+      expect(rows[0]).toMatchObject({
+        provider: 'fake',
+        model: 'fake-model',
+        status: 'complete',
+        promptTokens: 9,
+      });
       expect(rows[0]!.messageId).toBe(body.messages[1].id);
     });
 
@@ -156,7 +216,11 @@ describe('conversations API', () => {
       const conv = await create(a.headers);
       await send(a.headers, conv.id, 'hi', { model: 'other-model' });
       expect(provider.calls[0]!.model).toBe('other-model');
-      const full = await t.app.inject({ method: 'GET', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+      const full = await t.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${conv.id}`,
+        headers: a.headers,
+      });
       expect(full.json().messages[1].model).toBe('other-model');
       expect(full.json().defaultModel).toBe('fake-model');
     });
@@ -187,7 +251,11 @@ describe('conversations API', () => {
       expect(events.some((e) => e.event === 'error')).toBe(true);
       expect(events.at(-1)!.data.status).toBe('partial');
 
-      const full = await t.app.inject({ method: 'GET', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+      const full = await t.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${conv.id}`,
+        headers: a.headers,
+      });
       expect(full.json().messages[1]).toMatchObject({ content: 'Hello', status: 'partial' });
       const rows = await t.deps.repos.generations.listByUser(a.userId);
       expect(rows[0]).toMatchObject({ status: 'partial', errorCode: 'internal_error' });
@@ -217,7 +285,11 @@ describe('conversations API', () => {
       const res = await send(a.headers, conv.id, 'x'.repeat(12_000));
       expect(res.statusCode).toBe(413);
       expect(res.json().error.code).toBe('context_too_large');
-      const full = await t.app.inject({ method: 'GET', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+      const full = await t.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${conv.id}`,
+        headers: a.headers,
+      });
       expect(full.json().messages).toHaveLength(0); // nothing persisted on rejection
     });
   });

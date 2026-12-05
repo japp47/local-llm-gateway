@@ -18,7 +18,11 @@ afterEach(async () => {
   for (const fn of cleanup.splice(0).reverse()) await fn();
 });
 
-const offline: OllamaInfo = { version: async () => 'x', installed: async () => [], loaded: async () => [] };
+const offline: OllamaInfo = {
+  version: async () => 'x',
+  installed: async () => [],
+  loaded: async () => [],
+};
 
 function tempRoot() {
   const root = mkdtempSync(join(tmpdir(), 'llmgw-backup-'));
@@ -26,10 +30,19 @@ function tempRoot() {
   return root;
 }
 const singleConfig = (dataDir: string) =>
-  createConfig({ DATA_DIR: dataDir, LOG_LEVEL: 'silent', ALLOWED_MODELS: 'fake-model', DEFAULT_MODEL: 'fake-model' });
+  createConfig({
+    DATA_DIR: dataDir,
+    LOG_LEVEL: 'silent',
+    ALLOWED_MODELS: 'fake-model',
+    DEFAULT_MODEL: 'fake-model',
+  });
 
 async function gateway(dataDir: string) {
-  const { app, deps } = await buildApp({ config: singleConfig(dataDir), provider: new FakeProvider(), ollama: offline });
+  const { app, deps } = await buildApp({
+    config: singleConfig(dataDir),
+    provider: new FakeProvider(),
+    ollama: offline,
+  });
   return { app, deps, close: () => app.close() };
 }
 
@@ -38,14 +51,29 @@ async function withChats(dataDir: string) {
   const gw = await gateway(dataDir);
   const me = await addUser(gw.deps, 'me@local');
   const create = async (title: string) =>
-    (await gw.app.inject({ method: 'POST', url: '/v1/conversations', headers: me.headers, payload: { title } })).json().id as string;
+    (
+      await gw.app.inject({
+        method: 'POST',
+        url: '/v1/conversations',
+        headers: me.headers,
+        payload: { title },
+      })
+    ).json().id as string;
   const first = await create('Trip plan');
   await create('Recipes');
-  await gw.app.inject({ method: 'POST', url: `/v1/conversations/${first}/messages`, headers: me.headers, payload: { content: 'hi' } });
+  await gw.app.inject({
+    method: 'POST',
+    url: `/v1/conversations/${first}/messages`,
+    headers: me.headers,
+    payload: { content: 'hi' },
+  });
   return { ...gw, me, first };
 }
 
-async function backupVia(app: Awaited<ReturnType<typeof gateway>>['app'], headers: Record<string, string>) {
+async function backupVia(
+  app: Awaited<ReturnType<typeof gateway>>['app'],
+  headers: Record<string, string>,
+) {
   const res = await app.inject({ method: 'POST', url: '/v1/backup', headers });
   return { status: res.statusCode, body: res.json() };
 }
@@ -65,7 +93,10 @@ describe('backup', () => {
     expect(existsSync(`${body.file}-wal`)).toBe(false); // one self-contained file
 
     // the gateway still works afterwards
-    expect((await gw.app.inject({ method: 'GET', url: '/v1/conversations', headers: gw.me.headers })).statusCode).toBe(200);
+    expect(
+      (await gw.app.inject({ method: 'GET', url: '/v1/conversations', headers: gw.me.headers }))
+        .statusCode,
+    ).toBe(200);
   });
 
   it('two backups in the same second get different names', async () => {
@@ -80,7 +111,12 @@ describe('backup', () => {
     const storage = createSqliteStorage(':memory:');
     await storage.migrate();
     const config = createConfig({ DATABASE_URL: 'postgres://x@h/db', LOG_LEVEL: 'silent' });
-    const { app, deps } = await buildApp({ config, provider: new FakeProvider(), storage, ollama: offline });
+    const { app, deps } = await buildApp({
+      config,
+      provider: new FakeProvider(),
+      storage,
+      ollama: offline,
+    });
     cleanup.push(async () => {
       await app.close();
       await storage.close();
@@ -97,18 +133,38 @@ describe('restore', () => {
     const root = tempRoot();
     const gw = await withChats(join(root, 'original'));
     const { body } = await backupVia(gw.app, gw.me.headers);
-    const before = (await gw.app.inject({ method: 'GET', url: `/v1/conversations/${gw.first}`, headers: gw.me.headers })).json();
+    const before = (
+      await gw.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${gw.first}`,
+        headers: gw.me.headers,
+      })
+    ).json();
     await gw.close();
 
     const freshDir = join(root, 'fresh'); // does not exist yet
-    expect(restoreBackup(singleConfig(freshDir), body.file)).toEqual({ conversations: 2, messages: 2 });
+    expect(restoreBackup(singleConfig(freshDir), body.file)).toEqual({
+      conversations: 2,
+      messages: 2,
+    });
 
     const restored = await gateway(freshDir);
     cleanup.push(restored.close);
     // The same key works: its hash came back with the data.
-    const list = (await restored.app.inject({ method: 'GET', url: '/v1/conversations', headers: gw.me.headers })).json();
-    expect(list.data.map((c: { title: string }) => c.title).sort()).toEqual(['Recipes', 'Trip plan']);
-    const after = (await restored.app.inject({ method: 'GET', url: `/v1/conversations/${gw.first}`, headers: gw.me.headers })).json();
+    const list = (
+      await restored.app.inject({ method: 'GET', url: '/v1/conversations', headers: gw.me.headers })
+    ).json();
+    expect(list.data.map((c: { title: string }) => c.title).sort()).toEqual([
+      'Recipes',
+      'Trip plan',
+    ]);
+    const after = (
+      await restored.app.inject({
+        method: 'GET',
+        url: `/v1/conversations/${gw.first}`,
+        headers: gw.me.headers,
+      })
+    ).json();
     expect(after.messages).toEqual(before.messages);
     // The CLI's local key was replaced on start, so `llm` keeps working with no setup.
     expect(existsSync(join(freshDir, 'local-credentials.json'))).toBe(true);
@@ -123,7 +179,9 @@ describe('restore', () => {
     const result = restoreBackup(singleConfig(join(root, 'data')), body.file);
     expect(result.previous).toMatch(/backups\/before-restore-\d{8}-\d{6}\.db$/);
     expect(existsSync(result.previous!)).toBe(true);
-    expect(readdirSync(join(root, 'data')).filter((f) => f.startsWith('gateway.db'))).toEqual(['gateway.db']);
+    expect(readdirSync(join(root, 'data')).filter((f) => f.startsWith('gateway.db'))).toEqual([
+      'gateway.db',
+    ]);
   });
 
   it('refuses while the assistant is running', async () => {
@@ -137,7 +195,9 @@ describe('restore', () => {
     await new Promise((r) => other.once('spawn', r));
     writeFileSync(lockPath(singleConfig(join(root, 'data'))), JSON.stringify({ pid: other.pid }));
 
-    expect(() => restoreBackup(singleConfig(join(root, 'data')), body.file)).toThrow('The assistant is running. Stop it first');
+    expect(() => restoreBackup(singleConfig(join(root, 'data')), body.file)).toThrow(
+      'The assistant is running. Stop it first',
+    );
   });
 
   it('refuses files that are not assistant backups, and leaves the data alone', async () => {

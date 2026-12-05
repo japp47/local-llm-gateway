@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { InstalledModel } from '../src/providers/ollama-models.js';
-import { estimateNeedBytes, kvCacheBytes, pickModel, suggestModel } from '../src/services/model-picker.js';
+import {
+  estimateNeedBytes,
+  kvCacheBytes,
+  pickModel,
+  suggestModel,
+} from '../src/services/model-picker.js';
 
 const GiB = 2 ** 30;
 const GB = 1e9;
@@ -44,24 +49,96 @@ describe('pickModel', () => {
     installed: InstalledModel[];
     expected: { kind: string; model?: string; why?: string; suggestion?: string };
   }> = [
-    { name: '16 GB, only llama3.2:3b', ramGiB: 16, installed: [llama3b], expected: { kind: 'picked', model: 'llama3.2:3b', why: 'preferred' } },
-    { name: '16 GB prefers qwen3:8b over smaller ones', ramGiB: 16, installed: [llama3b, qwen8b, qwen4b], expected: { kind: 'picked', model: 'qwen3:8b' } },
-    { name: '16 GB: gemma4:12b is preferred but does not fit the 8 GB budget', ramGiB: 16, installed: [gemma12b, qwen8b], expected: { kind: 'picked', model: 'qwen3:8b' } },
-    { name: '32 GB: gemma4:12b fits', ramGiB: 32, installed: [gemma12b, qwen8b], expected: { kind: 'picked', model: 'gemma4:12b' } },
-    { name: '8 GB: qwen3:8b does not fit, qwen3:4b does', ramGiB: 8, installed: [qwen8b, qwen4b, llama3b], expected: { kind: 'picked', model: 'qwen3:4b' } },
-    { name: 'nothing from our list: largest that fits', ramGiB: 16, installed: [mentor, m('mistral:7b', 4.1), bigCustom], expected: { kind: 'picked', model: 'mistral:7b', why: 'largest_that_fits' } },
-    { name: 'embedding models are never picked', ramGiB: 16, installed: [embed, llama3b], expected: { kind: 'picked', model: 'llama3.2:3b' } },
-    { name: 'only an embedding model: nothing to chat with', ramGiB: 16, installed: [embed], expected: { kind: 'none_installed', suggestion: 'qwen3:8b' } },
-    { name: 'nothing installed, 8 GB', ramGiB: 8, installed: [], expected: { kind: 'none_installed', suggestion: 'llama3.2:3b' } },
-    { name: 'nothing installed, 32 GB', ramGiB: 32, installed: [], expected: { kind: 'none_installed', suggestion: 'gemma4:12b' } },
-    { name: 'only a huge model', ramGiB: 16, installed: [bigCustom], expected: { kind: 'none_fit', suggestion: 'qwen3:8b' } },
-    { name: 'tag-less name on our list ("llama3.2:3b" vs custom tag) is not confused', ramGiB: 16, installed: [m('llama3.2:latest', 2.0)], expected: { kind: 'picked', why: 'largest_that_fits' } },
-    { name: 'older Ollama without capabilities: guessed by name', ramGiB: 16, installed: [m('nomic-embed-text:latest', 0.27, { capabilities: undefined }), m('phi3:mini', 2.2, { capabilities: undefined })], expected: { kind: 'picked', model: 'phi3:mini' } },
+    {
+      name: '16 GB, only llama3.2:3b',
+      ramGiB: 16,
+      installed: [llama3b],
+      expected: { kind: 'picked', model: 'llama3.2:3b', why: 'preferred' },
+    },
+    {
+      name: '16 GB prefers qwen3:8b over smaller ones',
+      ramGiB: 16,
+      installed: [llama3b, qwen8b, qwen4b],
+      expected: { kind: 'picked', model: 'qwen3:8b' },
+    },
+    {
+      name: '16 GB: gemma4:12b is preferred but does not fit the 8 GB budget',
+      ramGiB: 16,
+      installed: [gemma12b, qwen8b],
+      expected: { kind: 'picked', model: 'qwen3:8b' },
+    },
+    {
+      name: '32 GB: gemma4:12b fits',
+      ramGiB: 32,
+      installed: [gemma12b, qwen8b],
+      expected: { kind: 'picked', model: 'gemma4:12b' },
+    },
+    {
+      name: '8 GB: qwen3:8b does not fit, qwen3:4b does',
+      ramGiB: 8,
+      installed: [qwen8b, qwen4b, llama3b],
+      expected: { kind: 'picked', model: 'qwen3:4b' },
+    },
+    {
+      name: 'nothing from our list: largest that fits',
+      ramGiB: 16,
+      installed: [mentor, m('mistral:7b', 4.1), bigCustom],
+      expected: { kind: 'picked', model: 'mistral:7b', why: 'largest_that_fits' },
+    },
+    {
+      name: 'embedding models are never picked',
+      ramGiB: 16,
+      installed: [embed, llama3b],
+      expected: { kind: 'picked', model: 'llama3.2:3b' },
+    },
+    {
+      name: 'only an embedding model: nothing to chat with',
+      ramGiB: 16,
+      installed: [embed],
+      expected: { kind: 'none_installed', suggestion: 'qwen3:8b' },
+    },
+    {
+      name: 'nothing installed, 8 GB',
+      ramGiB: 8,
+      installed: [],
+      expected: { kind: 'none_installed', suggestion: 'llama3.2:3b' },
+    },
+    {
+      name: 'nothing installed, 32 GB',
+      ramGiB: 32,
+      installed: [],
+      expected: { kind: 'none_installed', suggestion: 'gemma4:12b' },
+    },
+    {
+      name: 'only a huge model',
+      ramGiB: 16,
+      installed: [bigCustom],
+      expected: { kind: 'none_fit', suggestion: 'qwen3:8b' },
+    },
+    {
+      name: 'tag-less name on our list ("llama3.2:3b" vs custom tag) is not confused',
+      ramGiB: 16,
+      installed: [m('llama3.2:latest', 2.0)],
+      expected: { kind: 'picked', why: 'largest_that_fits' },
+    },
+    {
+      name: 'older Ollama without capabilities: guessed by name',
+      ramGiB: 16,
+      installed: [
+        m('nomic-embed-text:latest', 0.27, { capabilities: undefined }),
+        m('phi3:mini', 2.2, { capabilities: undefined }),
+      ],
+      expected: { kind: 'picked', model: 'phi3:mini' },
+    },
   ];
 
   for (const c of cases) {
     it(c.name, () => {
-      const result = pickModel({ installed: c.installed, totalMemoryBytes: c.ramGiB * GiB, contextTokens: 4096 });
+      const result = pickModel({
+        installed: c.installed,
+        totalMemoryBytes: c.ramGiB * GiB,
+        contextTokens: 4096,
+      });
       expect(result).toMatchObject(c.expected);
     });
   }
@@ -72,6 +149,11 @@ describe('pickModel', () => {
   });
 
   it('suggests by RAM tier', () => {
-    expect([8, 16, 32, 64].map((g) => suggestModel(g * GiB))).toEqual(['llama3.2:3b', 'qwen3:8b', 'gemma4:12b', 'gemma4:12b']);
+    expect([8, 16, 32, 64].map((g) => suggestModel(g * GiB))).toEqual([
+      'llama3.2:3b',
+      'qwen3:8b',
+      'gemma4:12b',
+      'gemma4:12b',
+    ]);
   });
 });

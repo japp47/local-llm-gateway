@@ -39,14 +39,18 @@ export function createMetrics(limiter: Semaphore) {
     name: 'llm_queue_depth',
     help: 'Requests waiting for a slot',
     registers: [registry],
-    collect() { this.set(limiter.queued); },
+    collect() {
+      this.set(limiter.queued);
+    },
   });
 
   new client.Gauge({
     name: 'llm_in_flight',
     help: 'Requests currently generating',
     registers: [registry],
-    collect() { this.set(limiter.inFlight); },
+    collect() {
+      this.set(limiter.inFlight);
+    },
   });
 
   return { registry, ttft, duration, tokens, rejected };

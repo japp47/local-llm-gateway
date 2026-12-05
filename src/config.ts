@@ -29,14 +29,24 @@ const Env = z.object({
   // Extra host names the web page may be reached by (comma-separated), beyond localhost.
   WEB_HOSTS: optionalString,
   // 'wifi': single-user mode also listens on the local network, for paired phones (llm start --phone).
-  PHONE_ACCESS: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['off', 'wifi']).default('off')),
+  PHONE_ACCESS: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(['off', 'wifi']).default('off'),
+  ),
   // Ollama cloud models (e.g. gemma4:cloud) send the message to ollama.com. 'block' (default):
   // hidden and refused, so nothing leaves the computer by accident. 'allow': usable, and
   // their privacy receipts say where the message went.
-  CLOUD_MODELS: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['block', 'allow']).default('block')),
+  CLOUD_MODELS: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(['block', 'allow']).default('block'),
+  ),
 });
 
-const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+const list = (s: string) =>
+  s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 type Env = Record<string, string | undefined>;
 
@@ -47,7 +57,8 @@ export function defaultDataDir(
   home = homedir(),
 ): string {
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'llm-gateway');
-  if (platform === 'win32') return join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'llm-gateway');
+  if (platform === 'win32')
+    return join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'llm-gateway');
   return join(env.XDG_DATA_HOME ?? join(home, '.local', 'share'), 'llm-gateway');
 }
 
@@ -77,5 +88,9 @@ export type config = ReturnType<typeof createConfig>;
 
 /** Where the gateway listens: also on the network when single-user mode has phone access on. */
 export function listenHost(c: Pick<config, 'mode' | 'PHONE_ACCESS' | 'HOST'>): string {
-  return c.mode === 'single' && c.PHONE_ACCESS === 'wifi' && ['127.0.0.1', 'localhost'].includes(c.HOST) ? '0.0.0.0' : c.HOST;
+  return c.mode === 'single' &&
+    c.PHONE_ACCESS === 'wifi' &&
+    ['127.0.0.1', 'localhost'].includes(c.HOST)
+    ? '0.0.0.0'
+    : c.HOST;
 }

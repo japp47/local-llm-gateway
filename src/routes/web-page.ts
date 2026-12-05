@@ -40,7 +40,9 @@ export const webPageRoutes: FastifyPluginAsync<{ root: string | null }> = async 
 
   app.get('/', async (_req, reply) => {
     if (!root) {
-      throw new AppError(404, 'page_not_built', "The web page isn't built.", { hint: 'Run: npm run build (or use llm chat)' });
+      throw new AppError(404, 'page_not_built', "The web page isn't built.", {
+        hint: 'Run: npm run build (or use llm chat)',
+      });
     }
     securityHeaders(reply).header('cache-control', 'no-cache'); // always pick up a new version
     // cacheControl: false, or sendFile would replace no-cache with the assets' one-year rule.

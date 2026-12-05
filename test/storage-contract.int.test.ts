@@ -20,7 +20,12 @@ describe('storage contract', () => {
   });
 
   const send = (headers: Headers, id: string, content: string) =>
-    t.app.inject({ method: 'POST', url: `/v1/conversations/${id}/messages`, headers, payload: { content } });
+    t.app.inject({
+      method: 'POST',
+      url: `/v1/conversations/${id}/messages`,
+      headers,
+      payload: { content },
+    });
   const newConv = (userId: string) =>
     t.deps.repos.conversations.create({ userId, defaultModel: 'fake-model' });
 
@@ -31,11 +36,17 @@ describe('storage contract', () => {
     const at = (ms: number) => new Date(t0.getTime() + ms);
 
     await store.createCode(a.userId, 'code-1', at(60_000), 'open');
-    expect(await store.redeemCode('code-1', at(1_000))).toEqual({ userId: a.userId, purpose: 'open' });
+    expect(await store.redeemCode('code-1', at(1_000))).toEqual({
+      userId: a.userId,
+      purpose: 'open',
+    });
     expect(await store.redeemCode('code-1', at(2_000))).toBeNull(); // used
     // Two redeems at the same moment: exactly one wins.
     await store.createCode(a.userId, 'code-race', at(60_000), 'open');
-    const both = await Promise.all([store.redeemCode('code-race', at(1_000)), store.redeemCode('code-race', at(1_000))]);
+    const both = await Promise.all([
+      store.redeemCode('code-race', at(1_000)),
+      store.redeemCode('code-race', at(1_000)),
+    ]);
     expect(both.filter(Boolean)).toHaveLength(1);
 
     await store.createCode(a.userId, 'code-2', at(60_000), 'open');
@@ -49,17 +60,30 @@ describe('storage contract', () => {
     const t0 = new Date('2026-11-20T10:00:00.000Z');
     const at = (ms: number) => new Date(t0.getTime() + ms);
 
-    const { id } = await store.createSession(a.userId, 'tok-1', t0, at(1_000), { name: 'Mac', createdFrom: 'local' });
-    expect(await store.findActiveSession('tok-1', at(500))).toMatchObject({ id, userId: a.userId, lastSeenAt: t0, createdFrom: 'local' });
+    const { id } = await store.createSession(a.userId, 'tok-1', t0, at(1_000), {
+      name: 'Mac',
+      createdFrom: 'local',
+    });
+    expect(await store.findActiveSession('tok-1', at(500))).toMatchObject({
+      id,
+      userId: a.userId,
+      lastSeenAt: t0,
+      createdFrom: 'local',
+    });
     expect(await store.findActiveSession('tok-1', at(1_000))).toBeNull(); // idle too long
     await store.touchSession(id, at(900), at(10_000));
-    expect(await store.findActiveSession('tok-1', at(5_000))).toMatchObject({ lastSeenAt: at(900) });
+    expect(await store.findActiveSession('tok-1', at(5_000))).toMatchObject({
+      lastSeenAt: at(900),
+    });
 
     expect(await store.revokeSession('tok-1', at(6_000))).toBe(true);
     expect(await store.revokeSession('tok-1', at(6_000))).toBe(false); // already revoked
     expect(await store.findActiveSession('tok-1', at(6_001))).toBeNull();
 
-    await store.createSession(a.userId, 'tok-2', t0, at(1_000), { name: null, createdFrom: 'network' });
+    await store.createSession(a.userId, 'tok-2', t0, at(1_000), {
+      name: null,
+      createdFrom: 'network',
+    });
     await store.deleteExpired(at(2_000));
     expect(await store.touchSession(id, at(7_000), at(8_000))).toBeUndefined(); // no row: a no-op
     expect(await store.findActiveSession('tok-2', at(500))).toBeNull(); // removed
@@ -73,15 +97,34 @@ describe('storage contract', () => {
     const at = (ms: number) => new Date(t0.getTime() + ms);
 
     await store.createCode(a.userId, 'pair-1', at(300_000), 'pair');
-    expect(await store.redeemCode('pair-1', at(1_000))).toEqual({ userId: a.userId, purpose: 'pair' });
+    expect(await store.redeemCode('pair-1', at(1_000))).toEqual({
+      userId: a.userId,
+      purpose: 'pair',
+    });
 
-    const mac = await store.createSession(a.userId, 'tok-mac', t0, at(60_000), { name: 'Mac', createdFrom: 'local' });
-    const phone = await store.createSession(a.userId, 'tok-phone', at(10), at(60_000), { name: 'iPhone', createdFrom: 'network' });
-    await store.createSession(b.userId, 'tok-b', t0, at(60_000), { name: 'Other', createdFrom: 'local' });
+    const mac = await store.createSession(a.userId, 'tok-mac', t0, at(60_000), {
+      name: 'Mac',
+      createdFrom: 'local',
+    });
+    const phone = await store.createSession(a.userId, 'tok-phone', at(10), at(60_000), {
+      name: 'iPhone',
+      createdFrom: 'network',
+    });
+    await store.createSession(b.userId, 'tok-b', t0, at(60_000), {
+      name: 'Other',
+      createdFrom: 'local',
+    });
 
     const list = await store.listSessions(a.userId, at(100));
-    expect(list.map((d) => [d.deviceName, d.createdFrom])).toEqual([['iPhone', 'network'], ['Mac', 'local']]);
-    expect(list[0]).toMatchObject({ id: phone.id, createdAt: expect.any(Date), lastSeenAt: at(10) });
+    expect(list.map((d) => [d.deviceName, d.createdFrom])).toEqual([
+      ['iPhone', 'network'],
+      ['Mac', 'local'],
+    ]);
+    expect(list[0]).toMatchObject({
+      id: phone.id,
+      createdAt: expect.any(Date),
+      lastSeenAt: at(10),
+    });
 
     expect(await store.revokeSessionById(b.userId, phone.id, at(200))).toBe(false); // not b's device
     expect(await store.revokeSessionById(a.userId, phone.id, at(200))).toBe(true);
@@ -97,7 +140,7 @@ describe('storage contract', () => {
     expect(applied).toBe(available);
   });
 
-  it('lists a user\'s keys, revoked ones included, and never another user\'s', async () => {
+  it("lists a user's keys, revoked ones included, and never another user's", async () => {
     const a = await t.addUser('a@example.com');
     const b = await t.addUser('b@example.com');
     const { apiKeys } = t.deps.repos;
@@ -107,7 +150,10 @@ describe('storage contract', () => {
     const keys = await apiKeys.listForUser(a.userId); // created in the same ms: order not asserted
     expect(keys.map((k) => k.id).sort()).toEqual([a.keyId, second.id].sort());
     expect(keys.find((k) => k.id === a.keyId)!.revokedAt).toBeInstanceOf(Date);
-    expect(keys.find((k) => k.id === second.id)).toMatchObject({ label: 'laptop', revokedAt: null });
+    expect(keys.find((k) => k.id === second.id)).toMatchObject({
+      label: 'laptop',
+      revokedAt: null,
+    });
     expect((await apiKeys.listForUser(b.userId)).map((k) => k.id)).toEqual([b.keyId]);
   });
 
@@ -117,7 +163,11 @@ describe('storage contract', () => {
     expect((await send(a.headers, conv.id, 'hi')).statusCode).toBe(200);
     expect(await t.deps.repos.messages.countAll(conv.id)).toBe(2);
 
-    const del = await t.app.inject({ method: 'DELETE', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+    const del = await t.app.inject({
+      method: 'DELETE',
+      url: `/v1/conversations/${conv.id}`,
+      headers: a.headers,
+    });
     expect(del.statusCode).toBe(204);
 
     expect(await t.deps.repos.messages.countAll(conv.id)).toBe(0);
@@ -159,15 +209,27 @@ describe('storage contract', () => {
     const seqs: number[] = [];
     for (let i = 0; i < 4; i++) {
       for (const conv of [one, two]) {
-        const m = await messages.add({ conversationId: conv.id, role: 'user', content: `${conv === one ? 'one' : 'two'}-${i}` });
+        const m = await messages.add({
+          conversationId: conv.id,
+          role: 'user',
+          content: `${conv === one ? 'one' : 'two'}-${i}`,
+        });
         seqs.push(m.seq);
       }
     }
     expect(seqs).toEqual([...seqs].sort((x, y) => x - y));
     expect(new Set(seqs).size).toBe(seqs.length);
 
-    expect((await messages.listPage(one.id)).rows.map((m) => m.content)).toEqual(['one-0', 'one-1', 'one-2', 'one-3']);
-    expect((await messages.listRecent(one.id, 2)).map((m) => m.content)).toEqual(['one-2', 'one-3']);
+    expect((await messages.listPage(one.id)).rows.map((m) => m.content)).toEqual([
+      'one-0',
+      'one-1',
+      'one-2',
+      'one-3',
+    ]);
+    expect((await messages.listRecent(one.id, 2)).map((m) => m.content)).toEqual([
+      'one-2',
+      'one-3',
+    ]);
     const page = await messages.listPage(two.id, 0, 3);
     expect(page.rows.map((m) => m.content)).toEqual(['two-0', 'two-1', 'two-2']);
     expect(page.hasMore).toBe(true);
@@ -182,7 +244,11 @@ describe('storage contract', () => {
     let cursor: string | null = null;
     for (let page = 0; page < 10; page++) {
       const q: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
-      const res = await t.app.inject({ method: 'GET', url: `/v1/conversations?limit=2${q}`, headers: a.headers });
+      const res = await t.app.inject({
+        method: 'GET',
+        url: `/v1/conversations?limit=2${q}`,
+        headers: a.headers,
+      });
       const body = res.json() as { data: { id: string }[]; nextCursor: string | null };
       seen.push(...body.data.map((c) => c.id));
       cursor = body.nextCursor;
@@ -196,7 +262,8 @@ describe('storage contract', () => {
   it('ends on a full last page without an empty extra page, and rejects a bad cursor', async () => {
     const a = await t.addUser('a@example.com');
     for (let i = 0; i < 4; i++) await newConv(a.userId);
-    const list = (q: string) => t.app.inject({ method: 'GET', url: `/v1/conversations?${q}`, headers: a.headers });
+    const list = (q: string) =>
+      t.app.inject({ method: 'GET', url: `/v1/conversations?${q}`, headers: a.headers });
 
     const first = (await list('limit=2')).json();
     const second = (await list(`limit=2&cursor=${encodeURIComponent(first.nextCursor)}`)).json();

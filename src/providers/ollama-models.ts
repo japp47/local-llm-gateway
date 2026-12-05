@@ -30,7 +30,13 @@ export interface LoadedModel {
 }
 
 interface TagsJson {
-  models?: Array<{ name: string; size: number; digest?: string; remote_host?: string; remote_model?: string }>;
+  models?: Array<{
+    name: string;
+    size: number;
+    digest?: string;
+    remote_host?: string;
+    remote_model?: string;
+  }>;
 }
 interface ShowJson {
   capabilities?: string[];
@@ -43,11 +49,14 @@ interface PsJson {
 const TIMEOUT_MS = 3000;
 
 /** Architecture numbers for the KV-cache estimate; keys are prefixed by architecture name. */
-export function parseArchitecture(info: Record<string, unknown> | undefined): ModelArchitecture | undefined {
+export function parseArchitecture(
+  info: Record<string, unknown> | undefined,
+): ModelArchitecture | undefined {
   if (!info) return undefined;
   const arch = info['general.architecture'];
   if (typeof arch !== 'string') return undefined;
-  const num = (k: string) => (typeof info[`${arch}.${k}`] === 'number' ? (info[`${arch}.${k}`] as number) : undefined);
+  const num = (k: string) =>
+    typeof info[`${arch}.${k}`] === 'number' ? (info[`${arch}.${k}`] as number) : undefined;
   const blockCount = num('block_count');
   const headCount = num('attention.head_count');
   const headCountKv = num('attention.head_count_kv') ?? headCount;
@@ -118,14 +127,21 @@ export class OllamaModels {
     try {
       res = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method: body === undefined ? 'GET' : 'POST',
-        ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+        ...(body === undefined
+          ? {}
+          : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (err) {
       throw classifyFetchFailure(err);
     }
     if (!res.ok) {
-      throw new ProviderError('provider_error', `Ollama could not list models (error ${res.status}).`, undefined, `${path} HTTP ${res.status}`);
+      throw new ProviderError(
+        'provider_error',
+        `Ollama could not list models (error ${res.status}).`,
+        undefined,
+        `${path} HTTP ${res.status}`,
+      );
     }
     return (await res.json()) as T;
   }

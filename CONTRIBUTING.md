@@ -38,6 +38,7 @@ The CLI is a separate package in `cli/`: `cd cli && npm ci && npm run build`.
 Run all of these, in the root and in `cli/`:
 
 ```bash
+npm run format              # Prettier: formats everything to .prettierrc.json
 npm run typecheck
 npm test                    # unit tests
 npm run test:int:sqlite     # shared API suite on SQLite, no services needed
@@ -70,6 +71,10 @@ feature has to work in both.
 - **The receipt claims only what the code checks.** Never add wording that promises more.
 - **Never log or return a raw API key.** Keys are stored as hashes only.
 - ESM with `.js` import suffixes; TypeScript strict.
+- **Readable first.** Prettier owns formatting. Named constants (in the CLI, in
+  `cli/src/utils/constants.ts`), full-word names, one job per function, no nested ternaries,
+  comments that say why. Tests read like a spec: the name is the behaviour, one behaviour
+  per test.
 
 ## Commits and pull requests
 

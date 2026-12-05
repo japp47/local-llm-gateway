@@ -40,7 +40,9 @@ export function createSqliteStorage(path: string): SqliteStorage {
     migrationStatus: async () => {
       let applied = 0;
       try {
-        applied = (sqlite.prepare('select count(*) as n from __drizzle_migrations').get() as { n: number }).n;
+        applied = (
+          sqlite.prepare('select count(*) as n from __drizzle_migrations').get() as { n: number }
+        ).n;
       } catch {
         // no migrations table yet: nothing applied
       }

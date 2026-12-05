@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 export function findWebRoot(from = dirname(fileURLToPath(import.meta.url))): string | null {
   for (let dir = from; ; dir = dirname(dir)) {
-    if (basename(dir) === 'dist' && existsSync(join(dir, 'web', 'index.html'))) return join(dir, 'web');
+    if (basename(dir) === 'dist' && existsSync(join(dir, 'web', 'index.html')))
+      return join(dir, 'web');
     if (existsSync(join(dir, 'dist', 'web', 'index.html'))) return join(dir, 'dist', 'web');
     if (dirname(dir) === dir) return null;
   }

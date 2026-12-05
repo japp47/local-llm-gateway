@@ -13,7 +13,11 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { localCredentialsPath, readLocalCredentials, sameLocalGateway } from './local-credentials.js';
+import {
+  localCredentialsPath,
+  readLocalCredentials,
+  sameLocalGateway,
+} from './local-credentials.js';
 import { CONFIG_KEYS, DEFAULT_BASE_URL, PROFILE_RE } from './utils/constants.js';
 
 export interface CliProfile {
@@ -282,11 +286,7 @@ export function loadConfig(
  * If an active profile is set, the value is saved to that profile.
  * Otherwise it uses the legacy flat config format.
  */
-export function saveConfigValue(
-  key: ConfigKey,
-  value: string,
-  path = configPath(),
-): void {
+export function saveConfigValue(key: ConfigKey, value: string, path = configPath()): void {
   const file = readConfigFile(path);
   const next = key === 'baseUrl' ? assertGatewayUrl(value) : value;
 
@@ -310,9 +310,7 @@ export function saveConfigValue(
  * Moves old flat settings into a profile called "default", but only when there is
  * something to move. An empty config stays empty: no phantom profile is invented.
  */
-function migrateLegacyToProfiles(
-  file: StoredConfig,
-): { file: StoredConfig; migrated: boolean } {
+function migrateLegacyToProfiles(file: StoredConfig): { file: StoredConfig; migrated: boolean } {
   if (file.profiles) return { file, migrated: false };
 
   const hasLegacy = Boolean(file.baseUrl || file.apiKey || file.model);
@@ -366,10 +364,7 @@ export function addProfile(
   return { migrated, active: file.currentProfile };
 }
 
-export function useProfile(
-  name: string,
-  path = configPath(),
-): void {
+export function useProfile(name: string, path = configPath()): void {
   const file = readConfigFile(path);
 
   if (!hasProfile(file, name)) {
@@ -381,9 +376,7 @@ export function useProfile(
   writeConfig(file, path);
 }
 
-export function listProfiles(
-  path = configPath(),
-): {
+export function listProfiles(path = configPath()): {
   name: string;
   active: boolean;
   profile: CliProfile;
@@ -444,7 +437,5 @@ export function removeProfile(
 
 export function maskKey(key?: string): string {
   if (!key) return '(not set)';
-  return key.length <= 10
-    ? '****'
-    : `${key.slice(0, 6)}…${key.slice(-4)}`;
+  return key.length <= 10 ? '****' : `${key.slice(0, 6)}…${key.slice(-4)}`;
 }

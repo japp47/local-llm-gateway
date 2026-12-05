@@ -27,7 +27,9 @@ export class SqliteApiKeysStore implements ApiKeysStore {
     return this.db.insert(apiKeys).values({ userId, keyHash, label }).returning().get();
   }
 
-  async findActiveByHash(keyHash: string): Promise<{ id: string; userId: string; label: string | null } | null> {
+  async findActiveByHash(
+    keyHash: string,
+  ): Promise<{ id: string; userId: string; label: string | null } | null> {
     return (
       this.db
         .select({ id: apiKeys.id, userId: apiKeys.userId, label: apiKeys.label })
@@ -48,6 +50,11 @@ export class SqliteApiKeysStore implements ApiKeysStore {
   }
 
   async listForUser(userId: string): Promise<ApiKey[]> {
-    return this.db.select().from(apiKeys).where(eq(apiKeys.userId, userId)).orderBy(asc(apiKeys.createdAt)).all();
+    return this.db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.userId, userId))
+      .orderBy(asc(apiKeys.createdAt))
+      .all();
   }
 }

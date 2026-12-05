@@ -1,11 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import type { StreamMeta } from '../src/api.js';
-import { formatMetaLine, makeColors, relativeTime, renderTable, tokPerSec, truncate } from '../src/format.js';
+import {
+  formatMetaLine,
+  makeColors,
+  relativeTime,
+  renderTable,
+  tokPerSec,
+  truncate,
+} from '../src/format.js';
 
 const plain = makeColors(false);
 const meta = (o: Partial<StreamMeta> = {}): StreamMeta => ({
-  provider: 'ollama', model: 'llama3.2:3b', promptTokens: 40, completionTokens: 100, usageSource: 'provider',
-  queueWaitMs: 0, ttftMs: 500, generationMs: 4500, totalMs: 4500, contextUsed: 300, contextBudget: 3296, droppedMessages: 0, ...o,
+  provider: 'ollama',
+  model: 'llama3.2:3b',
+  promptTokens: 40,
+  completionTokens: 100,
+  usageSource: 'provider',
+  queueWaitMs: 0,
+  ttftMs: 500,
+  generationMs: 4500,
+  totalMs: 4500,
+  contextUsed: 300,
+  contextBudget: 3296,
+  droppedMessages: 0,
+  ...o,
 });
 
 describe('relativeTime', () => {
@@ -28,7 +46,15 @@ describe('truncate / renderTable', () => {
     expect(truncate('abcdefghij', 5)).toBe('abcd…');
   });
   it('pads columns to the widest cell', () => {
-    expect(renderTable(['ID', 'NAME'], [['1', 'alpha'], ['22', 'b']])).toEqual(['ID  NAME', '1   alpha', '22  b']);
+    expect(
+      renderTable(
+        ['ID', 'NAME'],
+        [
+          ['1', 'alpha'],
+          ['22', 'b'],
+        ],
+      ),
+    ).toEqual(['ID  NAME', '1   alpha', '22  b']);
   });
 });
 

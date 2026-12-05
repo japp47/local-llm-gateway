@@ -100,7 +100,11 @@ export function Markdown({ text }: { text: string }) {
               </pre>
             );
           case 'heading':
-            return <p key={i} className={`heading h${Math.min(b.level, 3)}`}>{renderInline(b.text)}</p>;
+            return (
+              <p key={i} className={`heading h${Math.min(b.level, 3)}`}>
+                {renderInline(b.text)}
+              </p>
+            );
           case 'list': {
             const items = b.items.map((it, j) => <li key={j}>{renderInline(it)}</li>);
             return b.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;

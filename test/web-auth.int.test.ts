@@ -25,8 +25,10 @@ describe('web sign-in', () => {
     expect(res.statusCode).toBe(201);
     return res.json().code as string;
   };
-  const signIn = async (code: string, headers: Record<string, string> = { host: HOST, origin: ORIGIN }) =>
-    t.app.inject({ method: 'POST', url: '/web/session', headers, payload: { code } });
+  const signIn = async (
+    code: string,
+    headers: Record<string, string> = { host: HOST, origin: ORIGIN },
+  ) => t.app.inject({ method: 'POST', url: '/web/session', headers, payload: { code } });
   /** The session cookie value from a sign-in response. */
   const sessionFrom = (res: Awaited<ReturnType<typeof signIn>>) =>
     res.cookies.find((c) => c.name === 'llmgw_session')!.value;
@@ -43,17 +45,26 @@ describe('web sign-in', () => {
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/' });
     expect(cookie.maxAge).toBe(30 * 24 * 3600);
 
-    const me = await t.app.inject({ method: 'GET', url: '/v1/me', headers: asBrowser(cookie.value) });
+    const me = await t.app.inject({
+      method: 'GET',
+      url: '/v1/me',
+      headers: asBrowser(cookie.value),
+    });
     expect(me.json()).toMatchObject({ email: 'web@example.com' });
 
     // A full chat from the browser: create, then stream an answer (POST needs the right Origin).
     const conv = await t.app.inject({
-      method: 'POST', url: '/v1/conversations', headers: asBrowser(cookie.value, { origin: ORIGIN }), payload: { title: 'web' },
+      method: 'POST',
+      url: '/v1/conversations',
+      headers: asBrowser(cookie.value, { origin: ORIGIN }),
+      payload: { title: 'web' },
     });
     expect(conv.statusCode).toBe(201);
     const sent = await t.app.inject({
-      method: 'POST', url: `/v1/conversations/${conv.json().id}/messages`,
-      headers: asBrowser(cookie.value, { origin: ORIGIN }), payload: { content: 'hi' },
+      method: 'POST',
+      url: `/v1/conversations/${conv.json().id}/messages`,
+      headers: asBrowser(cookie.value, { origin: ORIGIN }),
+      payload: { content: 'hi' },
     });
     expect(parseSse(sent.payload).at(-1)!.data).toMatchObject({ status: 'complete' });
   });
@@ -63,22 +74,36 @@ describe('web sign-in', () => {
     expect((await signIn(code)).statusCode).toBe(204);
     const again = await signIn(code);
     expect(again.statusCode).toBe(401);
-    expect(again.json().error).toMatchObject({ code: 'invalid_code', hint: 'Run llm open again for a new one (llm phone for a phone).' });
+    expect(again.json().error).toMatchObject({
+      code: 'invalid_code',
+      hint: 'Run llm open again for a new one (llm phone for a phone).',
+    });
   });
 
   it('sign out ends the session and clears the cookie', async () => {
     const token = sessionFrom(await signIn(await newCode()));
-    const out = await t.app.inject({ method: 'DELETE', url: '/web/session', headers: asBrowser(token, { origin: ORIGIN }) });
+    const out = await t.app.inject({
+      method: 'DELETE',
+      url: '/web/session',
+      headers: asBrowser(token, { origin: ORIGIN }),
+    });
     expect(out.statusCode).toBe(204);
     expect(out.cookies.find((c) => c.name === 'llmgw_session')!.value).toBe('');
     const me = await t.app.inject({ method: 'GET', url: '/v1/me', headers: asBrowser(token) });
     expect(me.statusCode).toBe(401);
-    expect(me.json().error).toMatchObject({ code: 'session_expired', hint: 'Sign in again: run llm open' });
+    expect(me.json().error).toMatchObject({
+      code: 'session_expired',
+      hint: 'Sign in again: run llm open',
+    });
   });
 
   it('only an API key can make sign-in codes, not a signed-in browser', async () => {
     const token = sessionFrom(await signIn(await newCode()));
-    const res = await t.app.inject({ method: 'POST', url: '/v1/web/codes', headers: asBrowser(token, { origin: ORIGIN }) });
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/v1/web/codes',
+      headers: asBrowser(token, { origin: ORIGIN }),
+    });
     expect(res.statusCode).toBe(403);
     expect(res.json().error.code).toBe('key_required');
   });
@@ -86,10 +111,17 @@ describe('web sign-in', () => {
   describe('other websites cannot use it', () => {
     it('DNS rebinding: a cookie request or a sign-in addressed to another host is refused', async () => {
       const token = sessionFrom(await signIn(await newCode()));
-      const me = await t.app.inject({ method: 'GET', url: '/v1/me', headers: asBrowser(token, { host: 'evil.example:3000' }) });
+      const me = await t.app.inject({
+        method: 'GET',
+        url: '/v1/me',
+        headers: asBrowser(token, { host: 'evil.example:3000' }),
+      });
       expect(me.statusCode).toBe(403);
       expect(me.json().error.code).toBe('forbidden_host');
-      const res = await signIn(await newCode(), { host: 'evil.example:3000', origin: 'http://evil.example:3000' });
+      const res = await signIn(await newCode(), {
+        host: 'evil.example:3000',
+        origin: 'http://evil.example:3000',
+      });
       expect(res.json().error.code).toBe('forbidden_host');
     });
 
@@ -97,14 +129,19 @@ describe('web sign-in', () => {
       const token = sessionFrom(await signIn(await newCode()));
       for (const origin of ['http://evil.example', 'null', undefined]) {
         const res = await t.app.inject({
-          method: 'POST', url: '/v1/conversations',
-          headers: asBrowser(token, origin === undefined ? {} : { origin }), payload: {},
+          method: 'POST',
+          url: '/v1/conversations',
+          headers: asBrowser(token, origin === undefined ? {} : { origin }),
+          payload: {},
         });
         expect(res.statusCode, String(origin)).toBe(403);
         expect(res.json().error.code).toBe('bad_origin');
       }
       // Reading with a cookie from the gateway's own page needs no Origin (browsers omit it on GET).
-      expect((await t.app.inject({ method: 'GET', url: '/v1/conversations', headers: asBrowser(token) })).statusCode).toBe(200);
+      expect(
+        (await t.app.inject({ method: 'GET', url: '/v1/conversations', headers: asBrowser(token) }))
+          .statusCode,
+      ).toBe(200);
     });
 
     it('a sign-in posted from another site is refused even with a valid code', async () => {
@@ -114,13 +151,22 @@ describe('web sign-in', () => {
     });
 
     it('a made-up session token is not a session', async () => {
-      const res = await t.app.inject({ method: 'GET', url: '/v1/me', headers: asBrowser('not-a-real-token') });
+      const res = await t.app.inject({
+        method: 'GET',
+        url: '/v1/me',
+        headers: asBrowser('not-a-real-token'),
+      });
       expect(res.statusCode).toBe(401);
     });
   });
 
   it('API keys are unaffected by the browser checks (any Host, no Origin)', async () => {
-    const res = await t.app.inject({ method: 'POST', url: '/v1/conversations', headers: { ...key, host: 'office-box.lan:3000' }, payload: {} });
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/v1/conversations',
+      headers: { ...key, host: 'office-box.lan:3000' },
+      payload: {},
+    });
     expect(res.statusCode).toBe(201);
   });
 
@@ -129,9 +175,19 @@ describe('web sign-in', () => {
     try {
       const k = (await t2.addUser('web2@example.com')).headers;
       // Another host name is another device: it pairs (an llm open link works only on this computer).
-      const code = (await t2.app.inject({ method: 'POST', url: '/v1/web/codes', headers: k, payload: { purpose: 'pair' } })).json().code;
+      const code = (
+        await t2.app.inject({
+          method: 'POST',
+          url: '/v1/web/codes',
+          headers: k,
+          payload: { purpose: 'pair' },
+        })
+      ).json().code;
       const res = await t2.app.inject({
-        method: 'POST', url: '/web/session', headers: { host: 'office-box.lan:3000', origin: 'http://office-box.lan:3000' }, payload: { code },
+        method: 'POST',
+        url: '/web/session',
+        headers: { host: 'office-box.lan:3000', origin: 'http://office-box.lan:3000' },
+        payload: { code },
       });
       expect(res.statusCode).toBe(204);
     } finally {

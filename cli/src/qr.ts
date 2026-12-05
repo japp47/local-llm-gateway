@@ -36,7 +36,9 @@ export function qrMatrix(text: string, quiet = 4): boolean[][] {
 const colour = (dark: boolean) => (dark ? BLACK : WHITE);
 
 function sharp(m: boolean[][]): string {
-  return m.map((row) => row.map((dark) => `\x1b[48;5;${colour(dark)}m  `).join('') + '\x1b[0m').join('\n');
+  return m
+    .map((row) => row.map((dark) => `\x1b[48;5;${colour(dark)}m  `).join('') + '\x1b[0m')
+    .join('\n');
 }
 
 function compact(m: boolean[][]): string {
@@ -69,7 +71,10 @@ export function terminalQr(
   const needs = { columns: smallest * 2, rows: smallest + LINES_BELOW }; // the smallest sharp form
   for (const quiet of [4, 2]) {
     const m = qrMatrix(text, quiet);
-    const fits = !window?.columns || !window.rows || (m.length * 2 <= window.columns && m.length + LINES_BELOW <= window.rows);
+    const fits =
+      !window?.columns ||
+      !window.rows ||
+      (m.length * 2 <= window.columns && m.length + LINES_BELOW <= window.rows);
     if (fits) return { text: sharp(m), mode: 'sharp', needs };
   }
   return { text: compact(qrMatrix(text, 4)), mode: 'compact', needs };

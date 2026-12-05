@@ -7,7 +7,14 @@ import { generations } from './schema.js';
 
 type StatsInput = Pick<
   Generation,
-  'model' | 'provider' | 'status' | 'promptTokens' | 'completionTokens' | 'ttftMs' | 'queueWaitMs' | 'generationMs'
+  | 'model'
+  | 'provider'
+  | 'status'
+  | 'promptTokens'
+  | 'completionTokens'
+  | 'ttftMs'
+  | 'queueWaitMs'
+  | 'generationMs'
 >;
 
 const nonNull = (xs: (number | null)[]) => xs.filter((x): x is number => x !== null);

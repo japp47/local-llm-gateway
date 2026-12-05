@@ -12,7 +12,11 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 type Status = 'passed' | 'failed' | 'skipped';
 /** A vitest JSON report with one file and the given tests. */
-function report(name: string, tests: Record<string, Status>, fileStatus: Status = 'passed'): string {
+function report(
+  name: string,
+  tests: Record<string, Status>,
+  fileStatus: Status = 'passed',
+): string {
   const path = join(dir, `${name}.json`);
   writeFileSync(
     path,
@@ -21,18 +25,25 @@ function report(name: string, tests: Record<string, Status>, fileStatus: Status 
         {
           name: resolve('test/x.test.ts'),
           status: fileStatus,
-          assertionResults: Object.entries(tests).map(([fullName, status]) => ({ fullName, status })),
+          assertionResults: Object.entries(tests).map(([fullName, status]) => ({
+            fullName,
+            status,
+          })),
         },
       ],
     }),
   );
   return path;
 }
-const compare = (a: string, b: string) => spawnSync(process.execPath, [SCRIPT, a, b, 'unit'], { encoding: 'utf8' });
+const compare = (a: string, b: string) =>
+  spawnSync(process.execPath, [SCRIPT, a, b, 'unit'], { encoding: 'utf8' });
 
 describe('compare-results', () => {
   it('0 when nothing got worse, even with a failure that was already there', () => {
-    const r = compare(report('a1', { one: 'passed', two: 'failed' }), report('b1', { one: 'passed', two: 'failed', three: 'passed' }));
+    const r = compare(
+      report('a1', { one: 'passed', two: 'failed' }),
+      report('b1', { one: 'passed', two: 'failed', three: 'passed' }),
+    );
     expect(r.status).toBe(0);
     expect(r.stdout).toContain('still failing (pre-existing)');
   });
@@ -44,8 +55,13 @@ describe('compare-results', () => {
   });
 
   it('3 when a test disappeared or became skipped', () => {
-    expect(compare(report('a3', { one: 'passed', two: 'passed' }), report('b3', { one: 'passed' })).status).toBe(3);
-    expect(compare(report('a4', { one: 'passed' }), report('b4', { one: 'skipped' })).status).toBe(3);
+    expect(
+      compare(report('a3', { one: 'passed', two: 'passed' }), report('b3', { one: 'passed' }))
+        .status,
+    ).toBe(3);
+    expect(compare(report('a4', { one: 'passed' }), report('b4', { one: 'skipped' })).status).toBe(
+      3,
+    );
   });
 
   it('a file that fails to load counts as a new failure', () => {

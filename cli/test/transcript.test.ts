@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ApiClient } from '../src/api.js';
 
 const msg = (seq: number) => ({
-  id: `m${seq}`, seq, role: seq % 2 ? 'user' : 'assistant', content: `message ${seq}`, status: 'complete', model: null, createdAt: '2026-01-01T00:00:00Z',
+  id: `m${seq}`,
+  seq,
+  role: seq % 2 ? 'user' : 'assistant',
+  content: `message ${seq}`,
+  status: 'complete',
+  model: null,
+  createdAt: '2026-01-01T00:00:00Z',
 });
 
 describe('ApiClient.getConversation paging', () => {
@@ -32,7 +38,17 @@ describe('ApiClient.getConversation paging', () => {
   const client = () => new ApiClient({ baseUrl: base, apiKey: 'llmgw_test' });
 
   it('follows nextAfter until the transcript is complete, in order', async () => {
-    const base0 = { id: 'c1', title: 'long', defaultModel: 'm', systemPrompt: null, parentConversationId: null, forkedFromMessageId: null, createdAt: 'x', updatedAt: 'x', messageCount: 5 };
+    const base0 = {
+      id: 'c1',
+      title: 'long',
+      defaultModel: 'm',
+      systemPrompt: null,
+      parentConversationId: null,
+      forkedFromMessageId: null,
+      createdAt: 'x',
+      updatedAt: 'x',
+      messageCount: 5,
+    };
     handler = (url, res) => {
       const after = Number(url.searchParams.get('after'));
       if (after === 0) return send(res, { ...base0, messages: [msg(1), msg(2)], nextAfter: 2 });
@@ -50,7 +66,17 @@ describe('ApiClient.getConversation paging', () => {
 
   it('still works against an older gateway that returns everything with no paging fields', async () => {
     handler = (_url, res) =>
-      send(res, { id: 'c1', title: null, defaultModel: 'm', systemPrompt: null, parentConversationId: null, forkedFromMessageId: null, createdAt: 'x', updatedAt: 'x', messages: [msg(1), msg(2)] });
+      send(res, {
+        id: 'c1',
+        title: null,
+        defaultModel: 'm',
+        systemPrompt: null,
+        parentConversationId: null,
+        forkedFromMessageId: null,
+        createdAt: 'x',
+        updatedAt: 'x',
+        messages: [msg(1), msg(2)],
+      });
     const t = await client().getConversation('c1');
     expect(t.messages).toHaveLength(2);
     expect(urls).toHaveLength(1);

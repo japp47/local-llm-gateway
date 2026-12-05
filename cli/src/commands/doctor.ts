@@ -1,7 +1,11 @@
 import { listProfiles, loadConfig } from '../config.js';
 import { runDoctor, type CheckStatus } from '../doctor.js';
 import { out } from '../format.js';
-import { gatewayDataDir, localCredentialsPath, readLocalCredentials } from '../local-credentials.js';
+import {
+  gatewayDataDir,
+  localCredentialsPath,
+  readLocalCredentials,
+} from '../local-credentials.js';
 
 const ICON: Record<CheckStatus, (s: string) => string> = {
   ok: (s) => out.green(s),

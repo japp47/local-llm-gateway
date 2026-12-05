@@ -23,7 +23,10 @@ export const ErrorBody = named(
       code: z.string().describe('Stable machine-readable code, e.g. `ollama_unavailable`'),
       message: z.string().describe('Plain-language explanation'),
       hint: z.string().optional().describe('What to do about it, when known'),
-      details: z.array(z.unknown()).optional().describe('Validation issues (code `invalid_request`)'),
+      details: z
+        .array(z.unknown())
+        .optional()
+        .describe('Validation issues (code `invalid_request`)'),
       request_id: z.string(),
     }),
   }),
@@ -38,7 +41,7 @@ export const IdParams = z.object({ id: z.uuid() });
 
 export const CreateConversationBody = z.object({
   title: z.string().min(1).max(200).optional(),
-  model: z.string().optional().describe('Defaults to the gateway\'s default model'),
+  model: z.string().optional().describe("Defaults to the gateway's default model"),
   systemPrompt: z.string().max(8_000).optional(),
 });
 export const RenameConversationBody = z.object({ title: z.string().min(1).max(200) });
@@ -57,7 +60,10 @@ export const TranscriptQuery = z.object({
 });
 export const SendMessageBody = z.object({
   content: z.string().min(1).max(16_000),
-  model: z.string().optional().describe('For this message only; defaults to the conversation\'s model'),
+  model: z
+    .string()
+    .optional()
+    .describe("For this message only; defaults to the conversation's model"),
   temperature: z.number().min(0).max(2).optional(),
 });
 export const StatsQuery = z.object({
@@ -65,13 +71,20 @@ export const StatsQuery = z.object({
   recent: z.coerce.number().int().min(0).max(50).default(5),
 });
 export const WebCodeBody = z.object({
-  purpose: z.enum(['open', 'pair']).default('open').describe("'open': this computer's browser (llm open); 'pair': a phone (llm phone)"),
+  purpose: z
+    .enum(['open', 'pair'])
+    .default('open')
+    .describe("'open': this computer's browser (llm open); 'pair': a phone (llm phone)"),
 });
-export const RedeemCodeBody = z.object({ code: z.string().min(16).max(200).describe('The one-time code from the sign-in link') });
+export const RedeemCodeBody = z.object({
+  code: z.string().min(16).max(200).describe('The one-time code from the sign-in link'),
+});
 export const LegacyChatBody = z.object({
   model: z.string(),
   messages: z
-    .array(z.object({ role: z.enum(['system', 'user', 'assistant']), content: z.string().max(32_000) }))
+    .array(
+      z.object({ role: z.enum(['system', 'user', 'assistant']), content: z.string().max(32_000) }),
+    )
     .min(1),
   stream: z.boolean().optional().default(false),
   temperature: z.number().min(0).max(2).optional(),
@@ -82,7 +95,10 @@ export const LegacyChatBody = z.object({
 
 export const Me = named(z.strictObject({ id: z.uuid(), email: z.string() }), 'Me');
 
-export const ModelInfo = named(z.strictObject({ id: z.string(), default: z.boolean() }), 'ModelInfo');
+export const ModelInfo = named(
+  z.strictObject({ id: z.string(), default: z.boolean() }),
+  'ModelInfo',
+);
 export const ModelList = named(z.strictObject({ data: z.array(ModelInfo) }), 'ModelList');
 
 export const Conversation = named(
@@ -101,7 +117,10 @@ export const Conversation = named(
 export const ConversationPage = named(
   z.strictObject({
     data: z.array(Conversation),
-    nextCursor: z.string().nullable().describe('Pass as `?cursor=` for the next page; null on the last page'),
+    nextCursor: z
+      .string()
+      .nullable()
+      .describe('Pass as `?cursor=` for the next page; null on the last page'),
   }),
   'ConversationPage',
 );
@@ -109,12 +128,19 @@ export const Receipt = named(
   z.strictObject({
     where: z
       .enum(['this_computer', 'your_network', 'internet'])
-      .describe('`this_computer`: the computer running the assistant; `your_network`: another computer on the local network or tailnet; `internet`: e.g. an Ollama cloud model'),
-    host: z.string().describe('Where the message was sent: the address of Ollama, or the cloud host'),
+      .describe(
+        '`this_computer`: the computer running the assistant; `your_network`: another computer on the local network or tailnet; `internet`: e.g. an Ollama cloud model',
+      ),
+    host: z
+      .string()
+      .describe('Where the message was sent: the address of Ollama, or the cloud host'),
     provider: z.string(),
     model: z.string(),
     modelDigest: z.string().nullable().describe('The exact model file (Ollama digest), when known'),
-    sentMessages: z.number().int().describe('Messages of this conversation sent, the question included'),
+    sentMessages: z
+      .number()
+      .int()
+      .describe('Messages of this conversation sent, the question included'),
     droppedMessages: z.number().int().describe('Older messages left out to fit the context'),
     from: z.strictObject({
       kind: z.enum(['key', 'session']).describe('An API key, or a signed-in browser or phone'),
@@ -137,7 +163,9 @@ export const Message = named(
     status: z.enum(['complete', 'partial', 'error']).describe('`partial`: the answer was cut off'),
     model: z.string().nullable(),
     createdAt: timestamp,
-    receipt: Receipt.nullable().describe('Assistant answers: their privacy receipt (null before receipts existed, and for other messages)'),
+    receipt: Receipt.nullable().describe(
+      'Assistant answers: their privacy receipt (null before receipts existed, and for other messages)',
+    ),
   }),
   'Message',
 );
@@ -146,12 +174,19 @@ export const ConversationWithMessages = named(
     ...Conversation.shape,
     messages: z.array(Message),
     messageCount: z.number().int().describe('Total in the conversation, not just this page'),
-    nextAfter: z.number().int().nullable().describe('Pass as `?after=` for the next page; null on the last page'),
+    nextAfter: z
+      .number()
+      .int()
+      .nullable()
+      .describe('Pass as `?after=` for the next page; null on the last page'),
   }),
   'ConversationWithMessages',
 );
 export const ForkedConversation = named(
-  z.strictObject({ ...Conversation.shape, messageCount: z.number().int().describe('Messages copied into the fork') }),
+  z.strictObject({
+    ...Conversation.shape,
+    messageCount: z.number().int().describe('Messages copied into the fork'),
+  }),
   'ForkedConversation',
 );
 
@@ -192,7 +227,12 @@ export const RecentGeneration = named(
   'RecentGeneration',
 );
 export const Stats = named(
-  z.strictObject({ hours: z.number().int(), since: timestamp, models: z.array(ModelStats), recent: z.array(RecentGeneration) }),
+  z.strictObject({
+    hours: z.number().int(),
+    since: timestamp,
+    models: z.array(ModelStats),
+    recent: z.array(RecentGeneration),
+  }),
   'Stats',
 );
 
@@ -211,7 +251,7 @@ export const DoctorReport = named(
 );
 export const BackupSummary = named(
   z.strictObject({
-    file: z.string().describe('Where the backup was written, on the gateway\'s machine'),
+    file: z.string().describe("Where the backup was written, on the gateway's machine"),
     conversations: z.number().int(),
     messages: z.number().int(),
     bytes: z.number().int(),
@@ -230,7 +270,11 @@ export const Device = named(
   z.strictObject({
     id: z.uuid(),
     deviceName: z.string().nullable().describe('From the browser, e.g. "iPhone"'),
-    createdFrom: z.enum(['local', 'network']).describe("'local': signed in on the computer running the assistant; 'network': a paired device"),
+    createdFrom: z
+      .enum(['local', 'network'])
+      .describe(
+        "'local': signed in on the computer running the assistant; 'network': a paired device",
+      ),
     createdAt: timestamp,
     lastSeenAt: timestamp,
     current: z.boolean().describe('The device making this request'),
@@ -241,7 +285,11 @@ export const Device = named(
 export const DeviceList = named(z.strictObject({ data: z.array(Device) }), 'DeviceList');
 export const PhoneInfo = named(
   z.strictObject({
-    canPair: z.boolean().describe('Whether this caller may create pairing codes (an API key, or the computer itself)'),
+    canPair: z
+      .boolean()
+      .describe(
+        'Whether this caller may create pairing codes (an API key, or the computer itself)',
+      ),
     wifi: z.strictObject({
       listening: z.boolean().describe('Started with phone access (llm start --phone)'),
       urls: z.array(z.string()).describe('Addresses a phone on the same Wi-Fi can open'),
@@ -256,8 +304,14 @@ export const PhoneInfo = named(
   'How a phone can reach this assistant',
 );
 
-export const Health = named(z.strictObject({ ok: z.literal(true), mode: z.enum(['single', 'server']) }), 'Health');
-export const Readiness = named(z.strictObject({ ok: z.boolean(), ollama: z.boolean(), db: z.boolean() }), 'Readiness');
+export const Health = named(
+  z.strictObject({ ok: z.literal(true), mode: z.enum(['single', 'server']) }),
+  'Health',
+);
+export const Readiness = named(
+  z.strictObject({ ok: z.boolean(), ollama: z.boolean(), db: z.boolean() }),
+  'Readiness',
+);
 export const LegacyChatResponse = named(
   z.looseObject({}).describe('OpenAI-compatible chat completion, passed through from Ollama'),
   'LegacyChatResponse',
@@ -266,11 +320,20 @@ export const LegacyChatResponse = named(
 // ---------- streamed events (POST /v1/conversations/{id}/messages) ----------
 
 export const StartEvent = named(
-  z.strictObject({ requestId: z.string(), conversationId: z.uuid(), userMessageId: z.uuid(), model: z.string() }),
+  z.strictObject({
+    requestId: z.string(),
+    conversationId: z.uuid(),
+    userMessageId: z.uuid(),
+    model: z.string(),
+  }),
   'StartEvent',
   'First event: the user message is saved and generation is starting',
 );
-export const DeltaEvent = named(z.strictObject({ type: z.literal('delta'), text: z.string() }), 'DeltaEvent', 'A piece of the answer');
+export const DeltaEvent = named(
+  z.strictObject({ type: z.literal('delta'), text: z.string() }),
+  'DeltaEvent',
+  'A piece of the answer',
+);
 export const MetaEvent = named(
   z.strictObject({
     type: z.literal('meta'),
@@ -301,8 +364,19 @@ export const DoneEvent = named(
   'Last event',
 );
 export const ErrorEvent = named(
-  z.strictObject({ type: z.literal('error'), code: z.string(), message: z.string(), hint: z.string().optional() }),
+  z.strictObject({
+    type: z.literal('error'),
+    code: z.string(),
+    message: z.string(),
+    hint: z.string().optional(),
+  }),
   'ErrorEvent',
   'The answer failed after it started; whatever arrived is saved as `partial`',
 );
-export const SSE_EVENTS = { start: StartEvent, delta: DeltaEvent, meta: MetaEvent, done: DoneEvent, error: ErrorEvent } as const;
+export const SSE_EVENTS = {
+  start: StartEvent,
+  delta: DeltaEvent,
+  meta: MetaEvent,
+  done: DoneEvent,
+  error: ErrorEvent,
+} as const;

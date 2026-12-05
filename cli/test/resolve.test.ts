@@ -30,15 +30,26 @@ describe('resolveConversationId', () => {
   });
   it('explains ambiguity, misses and nonsense', async () => {
     await expect(resolveConversationId(fake([A, B]), '1111')).rejects.toThrow(/ambiguous/);
-    await expect(resolveConversationId(fake([A]), 'ffff')).rejects.toThrow(/No conversation starts with/);
+    await expect(resolveConversationId(fake([A]), 'ffff')).rejects.toThrow(
+      /No conversation starts with/,
+    );
     await expect(resolveConversationId(fake([]), 'latest')).rejects.toThrow(/No conversations yet/);
     await expect(resolveConversationId(fake([A]), 'zzzz')).rejects.toBeInstanceOf(CliError);
   });
 });
 
 describe('resolveMessageRef', () => {
-  const m = (n: number, role: Message['role'], status: Message['status'] = 'complete'): Message => ({
-    id: `00000000-0000-4000-8000-00000000000${n}`, role, content: `m${n}`, status, model: null, createdAt: '',
+  const m = (
+    n: number,
+    role: Message['role'],
+    status: Message['status'] = 'complete',
+  ): Message => ({
+    id: `00000000-0000-4000-8000-00000000000${n}`,
+    role,
+    content: `m${n}`,
+    status,
+    model: null,
+    createdAt: '',
   });
   const msgs = [m(1, 'user'), m(2, 'assistant'), m(3, 'user'), m(4, 'assistant', 'error')];
 

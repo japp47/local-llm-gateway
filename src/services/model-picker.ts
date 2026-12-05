@@ -12,15 +12,32 @@ import type { InstalledModel } from '../providers/ollama-models.js';
 export type { InstalledModel };
 
 export type PickResult =
-  | { kind: 'picked'; model: string; needBytes: number; budgetBytes: number; why: 'preferred' | 'largest_that_fits' }
+  | {
+      kind: 'picked';
+      model: string;
+      needBytes: number;
+      budgetBytes: number;
+      why: 'preferred' | 'largest_that_fits';
+    }
   | { kind: 'none_installed'; budgetBytes: number; suggestion: string }
-  | { kind: 'none_fit'; budgetBytes: number; smallest: { model: string; needBytes: number }; suggestion: string };
+  | {
+      kind: 'none_fit';
+      budgetBytes: number;
+      smallest: { model: string; needBytes: number };
+      suggestion: string;
+    };
 
 /**
  * Our order of preference, best first. A short curated list keeps the choice predictable:
  * the same machine with the same models always gets the same default.
  */
-export const PREFERRED_MODELS = ['gemma4:12b', 'qwen3:8b', 'qwen3:4b', 'llama3.2:3b', 'llama3.2:1b'];
+export const PREFERRED_MODELS = [
+  'gemma4:12b',
+  'qwen3:8b',
+  'qwen3:4b',
+  'llama3.2:3b',
+  'llama3.2:1b',
+];
 
 export const MEMORY_BUDGET_SHARE = 0.5;
 const OVERHEAD_BYTES = 256 * 1024 ** 2; // compute buffers; measured ~60 MB, kept generous
@@ -45,7 +62,8 @@ export function kvCacheBytes(m: InstalledModel, contextTokens: number): number {
 export const estimateNeedBytes = (m: InstalledModel, contextTokens: number) =>
   m.sizeBytes + kvCacheBytes(m, contextTokens) + OVERHEAD_BYTES;
 
-export const memoryBudgetBytes = (totalMemoryBytes: number) => Math.floor(totalMemoryBytes * MEMORY_BUDGET_SHARE);
+export const memoryBudgetBytes = (totalMemoryBytes: number) =>
+  Math.floor(totalMemoryBytes * MEMORY_BUDGET_SHARE);
 
 /** What to download when nothing suitable is installed. */
 export function suggestModel(totalMemoryBytes: number): string {

@@ -7,10 +7,10 @@
 #
 # Gates: typecheck (root + cli), unit (root), cli (cli/ tests), int (Postgres), sqlite
 # (the same suite on SQLite), openapi (docs/openapi.json up to date), drift (Drizzle schema
-# vs migrations, both dialects), diffguard (risky added lines).
+# vs migrations, both dialects), format (Prettier, whole repo), diffguard (risky added lines).
 #
 # Env:
-#   QG_FAST=1                 only typecheck, unit, cli, diffguard (while iterating)
+#   QG_FAST=1                 only typecheck, unit, cli, format, diffguard (while iterating)
 #   QG_SKIP="int,drift"       skip gates by name
 #   QG_BASE=origin/main       base ref for the diff guard
 #   TEST_DATABASE_URL         Postgres for the int gate (default postgres://llmgw:llmgw@127.0.0.1:5432/llmgw_test).
@@ -188,7 +188,20 @@ else
   else record drift PASS "both schemas match their migrations"; fi
 fi
 
-# 5. diff guard
+# 5. format: the repo follows .prettierrc.json; `npm run format` fixes what this finds
+if skip format; then record format SKIPPED "QG_SKIP"
+elif [[ ! -x node_modules/.bin/prettier ]]; then record format SKIPPED "prettier not installed (npm ci)"
+else
+  echo "== format"
+  node_modules/.bin/prettier --check . --log-level warn; frc=$?
+  case $frc in
+    0) record format PASS "every file matches .prettierrc.json" ;;
+    1) record format FAIL "unformatted files listed above: run npm run format" ;;
+    *) record format SKIPPED "prettier could not run (exit $frc)" ;;
+  esac
+fi
+
+# 6. diff guard
 if skip diffguard; then record diffguard SKIPPED "QG_SKIP"
 else
   echo "== diff-guard"

@@ -25,7 +25,8 @@ export function loadResults(path) {
     const rel = relative(process.cwd(), file.name ?? '');
     const assertions = file.assertionResults ?? [];
     // A file that failed to load (syntax error, import error) has no assertions: count it as one failure.
-    if (!assertions.length && file.status === FAILED) out.set(`${rel} > (file failed to load)`, FAILED);
+    if (!assertions.length && file.status === FAILED)
+      out.set(`${rel} > (file failed to load)`, FAILED);
     for (const a of assertions) out.set(`${rel} > ${a.fullName ?? a.title}`, a.status);
   }
   return out;
@@ -43,7 +44,9 @@ export function compare(before, after) {
     if (status !== PASSED && status !== FAILED && was === PASSED) newlySkipped.push(id);
   }
   for (const id of before.keys()) if (!after.has(id)) disappeared.push(id);
-  const stillFailing = [...after].filter(([id, s]) => s === FAILED && before.get(id) === FAILED).map(([id]) => id);
+  const stillFailing = [...after]
+    .filter(([id, s]) => s === FAILED && before.get(id) === FAILED)
+    .map(([id]) => id);
   return { newFailures, fixed, disappeared, newlySkipped, stillFailing };
 }
 
@@ -63,7 +66,9 @@ function main([basePath, afterPath, label = 'tests']) {
   }
   const r = compare(before, after);
   const count = (m, s) => [...m.values()].filter((v) => v === s).length;
-  console.log(`   ${label}: before ${count(before, PASSED)} passed / ${count(before, FAILED)} failed; after ${count(after, PASSED)} passed / ${count(after, FAILED)} failed`);
+  console.log(
+    `   ${label}: before ${count(before, PASSED)} passed / ${count(before, FAILED)} failed; after ${count(after, PASSED)} passed / ${count(after, FAILED)} failed`,
+  );
   const list = (title, ids) => {
     if (!ids.length) return;
     console.log(`   ${title} (${ids.length}):`);

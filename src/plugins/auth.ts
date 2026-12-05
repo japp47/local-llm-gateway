@@ -10,8 +10,17 @@ declare module 'fastify' {
   }
 }
 
-const deny = (req: FastifyRequest, reply: FastifyReply, status: number, code: string, message: string, hint?: string) =>
-  reply.code(status).send({ error: { code, message, ...(hint ? { hint } : {}), request_id: req.id } });
+const deny = (
+  req: FastifyRequest,
+  reply: FastifyReply,
+  status: number,
+  code: string,
+  message: string,
+  hint?: string,
+) =>
+  reply
+    .code(status)
+    .send({ error: { code, message, ...(hint ? { hint } : {}), request_id: req.id } });
 
 /**
  * Who is calling: an API key (`Authorization: Bearer`, the CLI and scripts) or, for the web
@@ -33,10 +42,22 @@ export function makeAuthHook(auth: AuthService, web: WebSessionService, hosts: W
     if (token) {
       const host = requestHost(req); // behind `tailscale serve`, the host the phone used
       if (!allowedHost(host, hosts.list())) {
-        return deny(req, reply, 403, 'forbidden_host', 'This address is not allowed to use a signed-in session.');
+        return deny(
+          req,
+          reply,
+          403,
+          'forbidden_host',
+          'This address is not allowed to use a signed-in session.',
+        );
       }
       if (!SAFE_METHODS.has(req.method) && !sameOrigin(req.headers.origin, host)) {
-        return deny(req, reply, 403, 'bad_origin', 'This request did not come from the assistant\'s own page.');
+        return deny(
+          req,
+          reply,
+          403,
+          'bad_origin',
+          "This request did not come from the assistant's own page.",
+        );
       }
       const session = await web.authenticate(token);
       if (session) {
@@ -50,7 +71,14 @@ export function makeAuthHook(auth: AuthService, web: WebSessionService, hosts: W
         };
         return;
       }
-      return deny(req, reply, 401, 'session_expired', 'Your sign-in has ended.', 'Sign in again: run llm open');
+      return deny(
+        req,
+        reply,
+        401,
+        'session_expired',
+        'Your sign-in has ended.',
+        'Sign in again: run llm open',
+      );
     }
 
     return deny(req, reply, 401, 'invalid_api_key', 'invalid api key');

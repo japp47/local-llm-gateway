@@ -23,7 +23,10 @@ function schemaFor(schema: z.ZodType, io: 'input' | 'output'): Json {
 
 function parameters(where: 'path' | 'query', obj: z.ZodObject | undefined): Json[] {
   if (!obj) return [];
-  const json = z.toJSONSchema(obj, { io: 'input', unrepresentable: 'any' }) as { properties?: Json; required?: string[] };
+  const json = z.toJSONSchema(obj, { io: 'input', unrepresentable: 'any' }) as {
+    properties?: Json;
+    required?: string[];
+  };
   return Object.entries(json.properties ?? {}).map(([name, schema]) => {
     const { description, ...rest } = schema as Json;
     return {
@@ -53,11 +56,30 @@ function operation(e: Endpoint): Json {
     ...(e.description ? { description: e.description } : {}),
     tags: [e.tag],
     ...(e.deprecated ? { deprecated: true } : {}),
-    ...(!e.auth ? { security: [] } : e.authBy ? { security: e.authBy.map((a) => ({ [a === 'cookie' ? 'webSession' : 'apiKey']: [] })) } : {}),
-    ...(e.params || e.query ? { parameters: [...parameters('path', e.params), ...parameters('query', e.query)] } : {}),
-    ...(e.body ? { requestBody: { required: true, content: { 'application/json': { schema: schemaFor(e.body, 'input') } } } } : {}),
+    ...(!e.auth
+      ? { security: [] }
+      : e.authBy
+        ? { security: e.authBy.map((a) => ({ [a === 'cookie' ? 'webSession' : 'apiKey']: [] })) }
+        : {}),
+    ...(e.params || e.query
+      ? { parameters: [...parameters('path', e.params), ...parameters('query', e.query)] }
+      : {}),
+    ...(e.body
+      ? {
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: schemaFor(e.body, 'input') } },
+          },
+        }
+      : {}),
     responses,
-    ...(e.sse ? { 'x-sse-events': Object.fromEntries(Object.entries(e.sse).map(([name, s]) => [name, schemaFor(s, 'output')])) } : {}),
+    ...(e.sse
+      ? {
+          'x-sse-events': Object.fromEntries(
+            Object.entries(e.sse).map(([name, s]) => [name, schemaFor(s, 'output')]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -65,7 +87,9 @@ export function buildOpenApi(version = '1.0.0'): Json {
   const paths: Record<string, Json> = {};
   for (const e of ENDPOINTS) (paths[e.path] ??= {})[e.method] = operation(e);
 
-  const { schemas } = z.toJSONSchema(components, { uri: REF, unrepresentable: 'any' }) as { schemas: Record<string, Json> };
+  const { schemas } = z.toJSONSchema(components, { uri: REF, unrepresentable: 'any' }) as {
+    schemas: Record<string, Json>;
+  };
   return {
     openapi: '3.1.0',
     info: {
@@ -89,12 +113,17 @@ export function buildOpenApi(version = '1.0.0'): Json {
     paths,
     components: {
       securitySchemes: {
-        apiKey: { type: 'http', scheme: 'bearer', description: 'An API key: `Authorization: Bearer llmgw_...`' },
+        apiKey: {
+          type: 'http',
+          scheme: 'bearer',
+          description: 'An API key: `Authorization: Bearer llmgw_...`',
+        },
         webSession: {
           type: 'apiKey',
           in: 'cookie',
           name: 'llmgw_session',
-          description: 'The web page\'s session, from `POST /web/session`. State-changing requests must come from the gateway\'s own origin.',
+          description:
+            "The web page's session, from `POST /web/session`. State-changing requests must come from the gateway's own origin.",
         },
       },
       schemas: Object.fromEntries(Object.entries(schemas).map(([id, s]) => [id, clean(s)])),

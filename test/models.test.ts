@@ -14,7 +14,11 @@ const llama: InstalledModel = {
   arch: { blockCount: 28, headCountKv: 8, keyLength: 128, valueLength: 128 },
 };
 const mentor: InstalledModel = { ...llama, name: 'backend-mentor:latest' };
-const embed: InstalledModel = { name: 'nomic-embed-text:latest', sizeBytes: 0.27 * GB, capabilities: ['embedding'] };
+const embed: InstalledModel = {
+  name: 'nomic-embed-text:latest',
+  sizeBytes: 0.27 * GB,
+  capabilities: ['embedding'],
+};
 
 /** A stand-in for Ollama's model list that can change and fail, and counts calls. */
 function source(initial: InstalledModel[]) {
@@ -38,7 +42,10 @@ const fixed = (allowed: string[], defaultModel: string) =>
   new ModelsService({ allowed, defaultModel, totalMemoryBytes: 16 * 2 ** 30, contextTokens: 4096 });
 
 async function rejection(p: Promise<unknown>): Promise<AppError> {
-  const err = await p.then(() => null, (e: unknown) => e);
+  const err = await p.then(
+    () => null,
+    (e: unknown) => e,
+  );
   expect(err).toBeInstanceOf(AppError);
   return err as AppError;
 }
@@ -101,7 +108,9 @@ describe('ModelsService discovering from Ollama (single-user mode)', () => {
 
   it('settings still win: DEFAULT_MODEL and ALLOWED_MODELS', async () => {
     const src = source([mentor, llama]);
-    expect((await discovered(src, { defaultModel: 'backend-mentor' }).getDefault()).id).toBe('backend-mentor');
+    expect((await discovered(src, { defaultModel: 'backend-mentor' }).getDefault()).id).toBe(
+      'backend-mentor',
+    );
     const limited = discovered(src, { allowed: ['backend-mentor'] });
     expect((await limited.list()).map((m) => m.id)).toEqual(['backend-mentor:latest']);
     expect((await rejection(limited.check('llama3.2:3b'))).code).toBe('model_not_allowed');
@@ -109,7 +118,11 @@ describe('ModelsService discovering from Ollama (single-user mode)', () => {
 
   it('explains a model that is not downloaded, with the exact pull command', async () => {
     const err = await rejection(discovered(source([llama])).check('qwen3:4b'));
-    expect(err).toMatchObject({ status: 400, code: 'model_not_installed', hint: 'Run: ollama pull qwen3:4b' });
+    expect(err).toMatchObject({
+      status: 400,
+      code: 'model_not_installed',
+      hint: 'Run: ollama pull qwen3:4b',
+    });
   });
 
   it('accepts names without a tag, as Ollama does ("x" means "x:latest")', async () => {
@@ -117,7 +130,9 @@ describe('ModelsService discovering from Ollama (single-user mode)', () => {
   });
 
   it('refuses an embedding-only model for chat', async () => {
-    expect((await rejection(discovered(source([llama, embed])).check('nomic-embed-text'))).code).toBe('model_cannot_chat');
+    expect(
+      (await rejection(discovered(source([llama, embed])).check('nomic-embed-text'))).code,
+    ).toBe('model_cannot_chat');
   });
 
   it('sees a model pulled a moment ago without waiting for the cache to expire', async () => {
@@ -144,20 +159,36 @@ describe('ModelsService discovering from Ollama (single-user mode)', () => {
     const src = source([llama]);
     src.down = true;
     const models = discovered(src);
-    expect(await rejection(models.list())).toMatchObject({ status: 503, code: 'ollama_unavailable' });
+    expect(await rejection(models.list())).toMatchObject({
+      status: 503,
+      code: 'ollama_unavailable',
+    });
     src.down = false; // the user opened the Ollama app
     expect((await models.getDefault()).id).toBe('llama3.2:3b');
   });
 
   it('tells the user what to download when nothing is installed', async () => {
     const err = await rejection(discovered(source([embed])).getDefault());
-    expect(err).toMatchObject({ status: 503, code: 'no_model_installed', hint: 'Run: ollama pull qwen3:8b' });
+    expect(err).toMatchObject({
+      status: 503,
+      code: 'no_model_installed',
+      hint: 'Run: ollama pull qwen3:8b',
+    });
   });
 });
 
 describe('Ollama cloud models (CLOUD_MODELS)', () => {
-  const cloudByTag: InstalledModel = { name: 'gemma4:cloud', sizeBytes: 400, capabilities: ['completion'] };
-  const cloudByHost: InstalledModel = { name: 'big:latest', sizeBytes: 400, capabilities: ['completion'], remoteHost: 'https://ollama.com:443' };
+  const cloudByTag: InstalledModel = {
+    name: 'gemma4:cloud',
+    sizeBytes: 400,
+    capabilities: ['completion'],
+  };
+  const cloudByHost: InstalledModel = {
+    name: 'big:latest',
+    sizeBytes: 400,
+    capabilities: ['completion'],
+    remoteHost: 'https://ollama.com:443',
+  };
 
   it('blocked by default: hidden from the list, never picked, refused with a plain reason', async () => {
     const models = discovered(source([llama, cloudByTag, cloudByHost]));
@@ -174,7 +205,9 @@ describe('Ollama cloud models (CLOUD_MODELS)', () => {
   it('blocked even when the fixed list (ALLOWED_MODELS) names one', async () => {
     const models = fixed(['fake-model', 'gemma4:cloud'], 'fake-model');
     expect((await models.list()).map((m) => m.id)).toEqual(['fake-model']);
-    expect(await rejection(models.check('gemma4:cloud'))).toMatchObject({ code: 'cloud_model_blocked' });
+    expect(await rejection(models.check('gemma4:cloud'))).toMatchObject({
+      code: 'cloud_model_blocked',
+    });
   });
 
   it('allowed with CLOUD_MODELS=allow', async () => {
@@ -186,8 +219,14 @@ describe('Ollama cloud models (CLOUD_MODELS)', () => {
   it('describes a model for its receipt: digest and remote host, best effort', async () => {
     const src = source([{ ...llama, digest: 'sha256:abc' }, cloudByHost]);
     const models = discovered(src, { allowCloud: true });
-    expect(await models.describe('llama3.2:3b')).toEqual({ digest: 'sha256:abc', remoteHost: undefined });
-    expect(await models.describe('big')).toEqual({ digest: undefined, remoteHost: 'https://ollama.com:443' });
+    expect(await models.describe('llama3.2:3b')).toEqual({
+      digest: 'sha256:abc',
+      remoteHost: undefined,
+    });
+    expect(await models.describe('big')).toEqual({
+      digest: undefined,
+      remoteHost: 'https://ollama.com:443',
+    });
     src.down = true;
     expect(await discovered(src).describe('llama3.2:3b')).toEqual({}); // Ollama down: unknown, never an error
   });

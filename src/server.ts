@@ -21,7 +21,9 @@ try {
 } catch (err) {
   await app.close(); // release storage and the lock before exiting
   if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err;
-  console.error(`Port ${config.PORT} is already in use. Stop the other program, or set PORT to a free one.`);
+  console.error(
+    `Port ${config.PORT} is already in use. Stop the other program, or set PORT to a free one.`,
+  );
   process.exit(1);
 }
 
@@ -49,7 +51,10 @@ try {
     ollamaUrl: config.OLLAMA_URL,
   });
   for (const c of checks) {
-    const later = c.id === 'ollama' && c.status === 'fail' ? ' The gateway keeps running and will use it once it starts.' : '';
+    const later =
+      c.id === 'ollama' && c.status === 'fail'
+        ? ' The gateway keeps running and will use it once it starts.'
+        : '';
     const text = `${c.message}${c.hint ? ` ${c.hint}` : ''}${later}`;
     if (c.status === 'ok') app.log.info({ check: c.id }, text);
     else app.log.warn({ check: c.id }, text);

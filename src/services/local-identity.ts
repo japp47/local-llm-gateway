@@ -17,7 +17,8 @@ export interface LocalCredentials {
   apiKey: string;
 }
 
-export const localCredentialsPath = (config: config) => join(config.dataDir, 'local-credentials.json');
+export const localCredentialsPath = (config: config) =>
+  join(config.dataDir, 'local-credentials.json');
 
 const LOOPBACK_OR_ANY = new Set(['127.0.0.1', 'localhost', '::1', '0.0.0.0', '::']);
 
@@ -54,16 +55,21 @@ export async function ensureLocalIdentity(
 
   const saved = readSaved(path);
   if (saved && (await storage.apiKeys.findActiveByHash(sha256(saved.apiKey)))) {
-    if (saved.baseUrl !== baseUrl) writeFileAtomic(path, JSON.stringify({ ...saved, baseUrl }, null, 2) + '\n');
+    if (saved.baseUrl !== baseUrl)
+      writeFileAtomic(path, JSON.stringify({ ...saved, baseUrl }, null, 2) + '\n');
     return { path, created: false };
   }
 
-  const user = (await storage.users.findByEmail(LOCAL_EMAIL)) ?? (await storage.users.create(LOCAL_EMAIL));
+  const user =
+    (await storage.users.findByEmail(LOCAL_EMAIL)) ?? (await storage.users.create(LOCAL_EMAIL));
   for (const key of await storage.apiKeys.listForUser(user.id)) {
     if (key.label === LOCAL_KEY_LABEL && !key.revokedAt) await storage.apiKeys.revoke(key.id);
   }
   const apiKey = generateApiKey();
   await storage.apiKeys.create(user.id, sha256(apiKey), LOCAL_KEY_LABEL);
-  writeFileAtomic(path, JSON.stringify({ baseUrl, apiKey } satisfies LocalCredentials, null, 2) + '\n');
+  writeFileAtomic(
+    path,
+    JSON.stringify({ baseUrl, apiKey } satisfies LocalCredentials, null, 2) + '\n',
+  );
   return { path, created: true };
 }

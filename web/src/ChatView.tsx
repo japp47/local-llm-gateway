@@ -43,11 +43,18 @@ function Bubble({
   return (
     <div className={`msg ${role}`}>
       <div className="who">{role === 'user' ? 'You' : 'Assistant'}</div>
-      <div className="body">{role === 'assistant' ? <Markdown text={text} /> : <p className="plain">{text}</p>}</div>
+      <div className="body">
+        {role === 'assistant' ? <Markdown text={text} /> : <p className="plain">{text}</p>}
+      </div>
       {note && <div className="note">{note}</div>}
       {receipt && <ReceiptLine receipt={receipt} />}
       {onBranch && (
-        <button type="button" className="ghost branch" onClick={onBranch} title="Start a new conversation from this point; this one stays unchanged">
+        <button
+          type="button"
+          className="ghost branch"
+          onClick={onBranch}
+          title="Start a new conversation from this point; this one stays unchanged"
+        >
           Branch from here
         </button>
       )}
@@ -55,7 +62,20 @@ function Bubble({
   );
 }
 
-export function ChatView({ detail, defaultModel, models, model, onModelChange, onBranch, onMenu, streaming, onSend, onStop, onRename, onDelete }: Props) {
+export function ChatView({
+  detail,
+  defaultModel,
+  models,
+  model,
+  onModelChange,
+  onBranch,
+  onMenu,
+  streaming,
+  onSend,
+  onStop,
+  onRename,
+  onDelete,
+}: Props) {
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(detail?.title ?? '');
@@ -91,7 +111,9 @@ export function ChatView({ detail, defaultModel, models, model, onModelChange, o
   return (
     <section className="chat">
       <header className="chat-header">
-        <button type="button" className="ghost menu" onClick={onMenu} aria-label="Conversations">☰</button>
+        <button type="button" className="ghost menu" onClick={onMenu} aria-label="Conversations">
+          ☰
+        </button>
         {detail && editing ? (
           <form
             className="rename"
@@ -101,28 +123,54 @@ export function ChatView({ detail, defaultModel, models, model, onModelChange, o
               setEditing(false);
             }}
           >
-            <input aria-label="Conversation title" value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} />
-            <button type="submit" className="primary">Save</button>
-            <button type="button" className="ghost" onClick={() => setEditing(false)}>Cancel</button>
+            <input
+              aria-label="Conversation title"
+              value={title}
+              maxLength={200}
+              autoFocus
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <button type="submit" className="primary">
+              Save
+            </button>
+            <button type="button" className="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
           </form>
         ) : (
           <h2 className="title">{detail ? detail.title || 'Untitled' : 'New chat'}</h2>
         )}
         <div className="header-actions">
           {models.length > 1 && current ? (
-            <select className="model" aria-label="Model" value={current} disabled={busy} onChange={(e) => onModelChange(e.target.value)}>
+            <select
+              className="model"
+              aria-label="Model"
+              value={current}
+              disabled={busy}
+              onChange={(e) => onModelChange(e.target.value)}
+            >
               {/* keep the current one listed even if it was removed from Ollama since */}
               {[...new Set([current, ...models])].map((m) => (
-                <option key={m} value={m}>{m}</option>
+                <option key={m} value={m}>
+                  {m}
+                </option>
               ))}
             </select>
           ) : (
-            current && <span className="model" title="Model">{current}</span>
+            current && (
+              <span className="model" title="Model">
+                {current}
+              </span>
+            )
           )}
           {detail && !editing && (
             <>
-              <button type="button" className="ghost" onClick={() => setEditing(true)}>Rename</button>
-              <button type="button" className="ghost danger" onClick={onDelete} disabled={busy}>Delete</button>
+              <button type="button" className="ghost" onClick={() => setEditing(true)}>
+                Rename
+              </button>
+              <button type="button" className="ghost danger" onClick={onDelete} disabled={busy}>
+                Delete
+              </button>
             </>
           )}
         </div>
@@ -139,7 +187,13 @@ export function ChatView({ detail, defaultModel, models, model, onModelChange, o
             key={m.id}
             role={m.role}
             text={m.content}
-            note={m.status === 'partial' ? 'This answer was cut off.' : m.status === 'error' ? 'This answer failed.' : undefined}
+            note={
+              m.status === 'partial'
+                ? 'This answer was cut off.'
+                : m.status === 'error'
+                  ? 'This answer failed.'
+                  : undefined
+            }
             receipt={m.receipt}
             onBranch={busy ? undefined : () => onBranch(m.id)}
           />
@@ -163,9 +217,13 @@ export function ChatView({ detail, defaultModel, models, model, onModelChange, o
           onKeyDown={onKey}
         />
         {busy ? (
-          <button type="button" className="stop" onClick={onStop}>Stop</button>
+          <button type="button" className="stop" onClick={onStop}>
+            Stop
+          </button>
         ) : (
-          <button type="submit" className="primary" disabled={!draft.trim()}>Send</button>
+          <button type="submit" className="primary" disabled={!draft.trim()}>
+            Send
+          </button>
         )}
       </form>
     </section>

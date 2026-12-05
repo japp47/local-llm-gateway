@@ -33,7 +33,11 @@ const MODE_LABEL: Record<GatewayMode, string> = {
 };
 
 /** Older gateways don't report a mode; that is fine, the advice is just less specific. */
-export async function gatewayMode(baseUrl: string, fetchImpl: typeof fetch = fetch, timeoutMs = 2000): Promise<GatewayMode | undefined> {
+export async function gatewayMode(
+  baseUrl: string,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = 2000,
+): Promise<GatewayMode | undefined> {
   try {
     const res = await fetchImpl(`${baseUrl}/healthz`, { signal: AbortSignal.timeout(timeoutMs) });
     const body = (await res.json()) as { mode?: unknown };
@@ -43,7 +47,12 @@ export async function gatewayMode(baseUrl: string, fetchImpl: typeof fetch = fet
   }
 }
 
-async function keyWorks(baseUrl: string, key: string, fetchImpl: typeof fetch, timeoutMs: number): Promise<boolean> {
+async function keyWorks(
+  baseUrl: string,
+  key: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<boolean> {
   try {
     const res = await fetchImpl(`${baseUrl}/v1/me`, {
       headers: { authorization: `Bearer ${key}` },
@@ -87,28 +96,40 @@ export async function explainRejectedKey(input: DiagnosisInput): Promise<string>
 
   // Other keys saved for this same URL (never for another one): which of them work here?
   const others = input.profiles.filter(
-    (p) => p.name !== c.currentProfile && p.profile.apiKey && sameGateway(p.profile.baseUrl, c.baseUrl),
+    (p) =>
+      p.name !== c.currentProfile && p.profile.apiKey && sameGateway(p.profile.baseUrl, c.baseUrl),
   );
   const working: string[] = [];
-  const results = await Promise.all(others.map((p) => keyWorks(c.baseUrl, p.profile.apiKey!, fetchImpl, timeoutMs)));
+  const results = await Promise.all(
+    others.map((p) => keyWorks(c.baseUrl, p.profile.apiKey!, fetchImpl, timeoutMs)),
+  );
   results.forEach((ok, i) => ok && working.push(others[i]!.name));
 
   const localKey =
-    input.local.kind === 'found' && sameLocalGateway(c.baseUrl, input.local.credentials.baseUrl) ? input.local.credentials.apiKey : undefined;
-  const localWorks = localKey !== undefined && localKey !== c.apiKey && (await keyWorks(c.baseUrl, localKey, fetchImpl, timeoutMs));
+    input.local.kind === 'found' && sameLocalGateway(c.baseUrl, input.local.credentials.baseUrl)
+      ? input.local.credentials.apiKey
+      : undefined;
+  const localWorks =
+    localKey !== undefined &&
+    localKey !== c.apiKey &&
+    (await keyWorks(c.baseUrl, localKey, fetchImpl, timeoutMs));
 
   if (working.length > 0) {
     lines.push(`→ Switch to a profile that works with it: llm profile use ${working[0]}`);
     if (working.length > 1) lines.push(`  (these work too: ${working.slice(1).join(', ')})`);
   } else if (localWorks) {
-    const localProfile = input.profiles.find((p) => !p.profile.apiKey && sameGateway(p.profile.baseUrl, c.baseUrl));
+    const localProfile = input.profiles.find(
+      (p) => !p.profile.apiKey && sameGateway(p.profile.baseUrl, c.baseUrl),
+    );
     lines.push(
       localProfile
         ? `→ Use the gateway's own key: llm profile use ${localProfile.name}`
         : "→ Use the gateway's own key: llm profile add local --local  then  llm profile use local",
     );
   } else if (mode === 'single') {
-    lines.push('→ This key is probably for a server-mode gateway (npm run dev in the repo, or llm start --env-file .env). Start that instead, or use a profile for this assistant.');
+    lines.push(
+      '→ This key is probably for a server-mode gateway (npm run dev in the repo, or llm start --env-file .env). Start that instead, or use a profile for this assistant.',
+    );
   } else if (mode === 'server') {
     lines.push(
       '→ If you meant the single-user assistant, stop this one and start that: llm start (without DATABASE_URL)',
@@ -117,6 +138,9 @@ export async function explainRejectedKey(input: DiagnosisInput): Promise<string>
   } else {
     lines.push('→ Save a valid key with: llm config set apiKey  (you will be prompted)');
   }
-  if (mode) lines.push('  Why: both modes use the same address but separate databases, so their keys differ.');
+  if (mode)
+    lines.push(
+      '  Why: both modes use the same address but separate databases, so their keys differ.',
+    );
   return lines.join('\n');
 }

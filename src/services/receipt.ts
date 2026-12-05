@@ -34,17 +34,27 @@ function inRange(ip: string, [a, b, bits]: [number, number, number]): boolean {
 /** Where an Ollama address is, from its host name alone (no DNS lookups). */
 export function classifyHost(host: string): Exclude<Where, 'internet'> | 'internet' {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase();
-  if (h === 'localhost' || h === 'host.docker.internal' || h === '::1' || /^127\./.test(h)) return 'this_computer';
+  if (h === 'localhost' || h === 'host.docker.internal' || h === '::1' || /^127\./.test(h))
+    return 'this_computer';
   if (isIP(h) === 4) return PRIVATE_V4.some((r) => inRange(h, r)) ? 'your_network' : 'internet';
   if (isIP(h) === 6) return /^(fc|fd|fe80)/.test(h) ? 'your_network' : 'internet';
-  if (h.endsWith('.local') || h.endsWith('.ts.net') || h.endsWith('.lan') || h.endsWith('.home.arpa') || !h.includes('.')) {
+  if (
+    h.endsWith('.local') ||
+    h.endsWith('.ts.net') ||
+    h.endsWith('.lan') ||
+    h.endsWith('.home.arpa') ||
+    !h.includes('.')
+  ) {
     return 'your_network'; // mDNS, Tailscale, home router and single-label names
   }
   return 'internet';
 }
 
 /** Where a message to `model` through the Ollama at `ollamaUrl` is answered. */
-export function classifyWhere(ollamaUrl: string, model: { name: string; remoteHost?: string | null }): { where: Where; host: string } {
+export function classifyWhere(
+  ollamaUrl: string,
+  model: { name: string; remoteHost?: string | null },
+): { where: Where; host: string } {
   if (isCloudModel(model.name, model.remoteHost)) {
     let host = 'ollama.com';
     try {

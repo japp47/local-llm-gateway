@@ -43,7 +43,10 @@ export function acquireInstanceLock(path: string, info: Record<string, unknown> 
       unlinkSync(path); // stale: its owner is gone
       continue;
     }
-    writeSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), ...info }));
+    writeSync(
+      fd,
+      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), ...info }),
+    );
     closeSync(fd);
 
     let released = false;
@@ -53,5 +56,7 @@ export function acquireInstanceLock(path: string, info: Record<string, unknown> 
       if (readOwner(path)?.pid === process.pid) unlinkSync(path);
     };
   }
-  throw new StartupError(`Could not take the lock file ${path}. Delete it if no gateway is running.`);
+  throw new StartupError(
+    `Could not take the lock file ${path}. Delete it if no gateway is running.`,
+  );
 }

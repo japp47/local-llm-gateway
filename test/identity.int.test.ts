@@ -38,7 +38,11 @@ describe('identity and models endpoints', () => {
     const a = await t.addUser('a@example.com');
     const second = 'llmgw_second_key_for_a';
     await t.deps.repos.apiKeys.create(a.userId, sha256(second), 'laptop');
-    const res = await t.app.inject({ method: 'GET', url: '/v1/me', headers: { authorization: `Bearer ${second}` } });
+    const res = await t.app.inject({
+      method: 'GET',
+      url: '/v1/me',
+      headers: { authorization: `Bearer ${second}` },
+    });
     expect(res.json().id).toBe(a.userId);
   });
 

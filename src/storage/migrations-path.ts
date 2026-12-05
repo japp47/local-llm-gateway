@@ -19,7 +19,9 @@ export function migrationsFolder(sub: '' | 'sqlite'): string {
 
 /** Number of migrations this build ships (entries in Drizzle's journal). */
 export function availableMigrations(sub: '' | 'sqlite'): number {
-  const journal = JSON.parse(readFileSync(join(migrationsFolder(sub), 'meta', '_journal.json'), 'utf8')) as {
+  const journal = JSON.parse(
+    readFileSync(join(migrationsFolder(sub), 'meta', '_journal.json'), 'utf8'),
+  ) as {
     entries?: unknown[];
   };
   return journal.entries?.length ?? 0;

@@ -26,7 +26,9 @@ export interface UsersStore {
 export interface ApiKeysStore {
   create(userId: string, keyHash: string, label?: string): Promise<ApiKey>;
   /** Looks up by hash only; revoked keys are never returned. */
-  findActiveByHash(keyHash: string): Promise<{ id: string; userId: string; label: string | null } | null>;
+  findActiveByHash(
+    keyHash: string,
+  ): Promise<{ id: string; userId: string; label: string | null } | null>;
   /** True if the key was active and is now revoked. */
   revoke(id: string): Promise<boolean>;
   /** All keys of one user, revoked ones included, oldest first. */
@@ -95,7 +97,12 @@ export interface WebSessionInfo {
  * request), so expiry is decided the same way on both backends.
  */
 export interface WebSessionsStore {
-  createCode(userId: string, codeHash: string, expiresAt: Date, purpose: CodePurpose): Promise<void>;
+  createCode(
+    userId: string,
+    codeHash: string,
+    expiresAt: Date,
+    purpose: CodePurpose,
+  ): Promise<void>;
   /** Marks the code used and returns its user and purpose, atomically: a code works once, before it expires. */
   redeemCode(codeHash: string, now: Date): Promise<{ userId: string; purpose: CodePurpose } | null>;
   createSession(
@@ -109,7 +116,13 @@ export interface WebSessionsStore {
   findActiveSession(
     tokenHash: string,
     now: Date,
-  ): Promise<{ id: string; userId: string; lastSeenAt: Date; createdFrom: SessionOrigin; deviceName: string | null } | null>;
+  ): Promise<{
+    id: string;
+    userId: string;
+    lastSeenAt: Date;
+    createdFrom: SessionOrigin;
+    deviceName: string | null;
+  } | null>;
   /** Records use and moves the idle expiry forward. */
   touchSession(id: string, now: Date, expiresAt: Date): Promise<void>;
   /** True if the session was active and is now revoked. */

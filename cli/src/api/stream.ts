@@ -21,10 +21,8 @@ export async function consumeStream(
       }
     }
   } catch (error) {
-    const aborted = typeof error === 'object' &&
-      error !== null &&
-      'name' in error &&
-      error.name === 'AbortError';
+    const aborted =
+      typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError';
     if (!aborted && !signal?.aborted) throw error;
     result.aborted = true;
     result.status = 'partial';
@@ -137,6 +135,11 @@ function parseReceipt(value: unknown): Receipt | null {
   if (!value || typeof value !== 'object') return null;
   const r = value as Record<string, unknown>;
   if (!['this_computer', 'your_network', 'internet'].includes(r.where as string)) return null;
-  if (typeof r.host !== 'string' || typeof r.model !== 'string' || typeof r.sentMessages !== 'number') return null;
+  if (
+    typeof r.host !== 'string' ||
+    typeof r.model !== 'string' ||
+    typeof r.sentMessages !== 'number'
+  )
+    return null;
   return value as Receipt;
 }

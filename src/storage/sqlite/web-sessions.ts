@@ -6,16 +6,26 @@ import { webCodes, webSessions } from './schema.js';
 export class SqliteWebSessionsStore implements WebSessionsStore {
   constructor(private readonly db: SqliteDb) {}
 
-  async createCode(userId: string, codeHash: string, expiresAt: Date, purpose: CodePurpose): Promise<void> {
+  async createCode(
+    userId: string,
+    codeHash: string,
+    expiresAt: Date,
+    purpose: CodePurpose,
+  ): Promise<void> {
     this.db.insert(webCodes).values({ userId, codeHash, expiresAt, purpose }).run();
   }
 
-  async redeemCode(codeHash: string, now: Date): Promise<{ userId: string; purpose: CodePurpose } | null> {
+  async redeemCode(
+    codeHash: string,
+    now: Date,
+  ): Promise<{ userId: string; purpose: CodePurpose } | null> {
     // One UPDATE ... RETURNING: SQLite runs it as a single write, so a code works once.
     const row = this.db
       .update(webCodes)
       .set({ usedAt: now })
-      .where(and(eq(webCodes.codeHash, codeHash), isNull(webCodes.usedAt), gt(webCodes.expiresAt, now)))
+      .where(
+        and(eq(webCodes.codeHash, codeHash), isNull(webCodes.usedAt), gt(webCodes.expiresAt, now)),
+      )
       .returning({ userId: webCodes.userId, purpose: webCodes.purpose })
       .get();
     return row ? { userId: row.userId, purpose: row.purpose as CodePurpose } : null;
@@ -30,7 +40,14 @@ export class SqliteWebSessionsStore implements WebSessionsStore {
   ): Promise<{ id: string }> {
     return this.db
       .insert(webSessions)
-      .values({ userId, tokenHash, lastSeenAt: now, expiresAt, deviceName: device.name, createdFrom: device.createdFrom })
+      .values({
+        userId,
+        tokenHash,
+        lastSeenAt: now,
+        expiresAt,
+        deviceName: device.name,
+        createdFrom: device.createdFrom,
+      })
       .returning({ id: webSessions.id })
       .get();
   }
@@ -45,13 +62,23 @@ export class SqliteWebSessionsStore implements WebSessionsStore {
         deviceName: webSessions.deviceName,
       })
       .from(webSessions)
-      .where(and(eq(webSessions.tokenHash, tokenHash), isNull(webSessions.revokedAt), gt(webSessions.expiresAt, now)))
+      .where(
+        and(
+          eq(webSessions.tokenHash, tokenHash),
+          isNull(webSessions.revokedAt),
+          gt(webSessions.expiresAt, now),
+        ),
+      )
       .get();
     return row ? { ...row, createdFrom: row.createdFrom as SessionOrigin } : null;
   }
 
   async touchSession(id: string, now: Date, expiresAt: Date): Promise<void> {
-    this.db.update(webSessions).set({ lastSeenAt: now, expiresAt }).where(eq(webSessions.id, id)).run();
+    this.db
+      .update(webSessions)
+      .set({ lastSeenAt: now, expiresAt })
+      .where(eq(webSessions.id, id))
+      .run();
   }
 
   async revokeSession(tokenHash: string, now: Date): Promise<boolean> {
@@ -74,7 +101,13 @@ export class SqliteWebSessionsStore implements WebSessionsStore {
         lastSeenAt: webSessions.lastSeenAt,
       })
       .from(webSessions)
-      .where(and(eq(webSessions.userId, userId), isNull(webSessions.revokedAt), gt(webSessions.expiresAt, now)))
+      .where(
+        and(
+          eq(webSessions.userId, userId),
+          isNull(webSessions.revokedAt),
+          gt(webSessions.expiresAt, now),
+        ),
+      )
       .orderBy(desc(webSessions.lastSeenAt), desc(webSessions.id))
       .all()
       .map((r) => ({ ...r, createdFrom: r.createdFrom as SessionOrigin }));
@@ -84,14 +117,22 @@ export class SqliteWebSessionsStore implements WebSessionsStore {
     const rows = this.db
       .update(webSessions)
       .set({ revokedAt: now })
-      .where(and(eq(webSessions.id, id), eq(webSessions.userId, userId), isNull(webSessions.revokedAt)))
+      .where(
+        and(eq(webSessions.id, id), eq(webSessions.userId, userId), isNull(webSessions.revokedAt)),
+      )
       .returning({ id: webSessions.id })
       .all();
     return rows.length > 0;
   }
 
   async deleteExpired(before: Date): Promise<void> {
-    this.db.delete(webCodes).where(or(lt(webCodes.expiresAt, before), isNotNull(webCodes.usedAt))).run();
-    this.db.delete(webSessions).where(or(lt(webSessions.expiresAt, before), lt(webSessions.revokedAt, before))).run();
+    this.db
+      .delete(webCodes)
+      .where(or(lt(webCodes.expiresAt, before), isNotNull(webCodes.usedAt)))
+      .run();
+    this.db
+      .delete(webSessions)
+      .where(or(lt(webSessions.expiresAt, before), lt(webSessions.revokedAt, before)))
+      .run();
   }
 }

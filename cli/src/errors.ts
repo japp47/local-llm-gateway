@@ -10,14 +10,18 @@ export class CliError extends Error {
 }
 
 /** A message, then what to do about it on its own line. */
-export const withHint = (message: string, hint?: string) => (hint ? `${message}\n  → ${hint}` : message);
+export const withHint = (message: string, hint?: string) =>
+  hint ? `${message}\n  → ${hint}` : message;
 
 export function describeError(e: unknown): string {
   if (e instanceof ApiError) {
     switch (e.code) {
       case 'invalid_api_key':
         // Shown only when the fuller diagnosis (key-diagnosis.ts) could not run.
-        return withHint('The gateway rejected your API key.', 'Save a valid key with: llm config set apiKey  (you will be prompted)');
+        return withHint(
+          'The gateway rejected your API key.',
+          'Save a valid key with: llm config set apiKey  (you will be prompted)',
+        );
       case 'conversation_busy':
         return 'That conversation is still generating a reply. Wait for it to finish, then retry.';
       case 'server_busy':

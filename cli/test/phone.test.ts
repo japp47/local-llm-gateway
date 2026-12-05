@@ -29,9 +29,14 @@ describe('llm phone', () => {
 
   it('nothing set up: explains both ways, naming the port and an installed Tailscale', () => {
     expect(phoneUrl(info())).toBeNull();
-    const text = howToEnable(info({ tailscale: { name: 'mac.tail.ts.net', url: null, serving: false } }), 3000);
+    const text = howToEnable(
+      info({ tailscale: { name: 'mac.tail.ts.net', url: null, serving: false } }),
+      3000,
+    );
     expect(text).toContain('llm start --phone');
-    expect(text).toContain('Tailscale is installed here (mac.tail.ts.net). Run:  tailscale serve --bg 3000');
+    expect(text).toContain(
+      'Tailscale is installed here (mac.tail.ts.net). Run:  tailscale serve --bg 3000',
+    );
     expect(howToEnable(info(), 3000)).toContain('Install Tailscale');
   });
 });
@@ -50,7 +55,9 @@ describe('terminal QR code', () => {
 
   // Parses the coloured output back into modules (true = dark) to check it round-trips.
   const sharpModules = (text: string) =>
-    text.split('\n').map((line) => [...line.matchAll(/\x1b\[48;5;(\d+)m  /g)].map((c) => c[1] === '16'));
+    text
+      .split('\n')
+      .map((line) => [...line.matchAll(/\x1b\[48;5;(\d+)m  /g)].map((c) => c[1] === '16'));
   const compactCells = (text: string) => [...text.matchAll(/\x1b\[38;5;(\d+)m\x1b\[48;5;(\d+)m▀/g)];
 
   it('sharp form: two coloured spaces per module (no font glyphs), when the window has room', () => {
@@ -58,7 +65,9 @@ describe('terminal QR code', () => {
     expect(qr.mode).toBe('sharp');
     expect(qr.text).not.toContain('▀');
     expect(sharpModules(qr.text)).toEqual(qrMatrix(link, 4));
-    expect(new Set([...qr.text.matchAll(/\x1b\[48;5;(\d+)m/g)].map((c) => c[1]))).toEqual(new Set(['16', '231']));
+    expect(new Set([...qr.text.matchAll(/\x1b\[48;5;(\d+)m/g)].map((c) => c[1]))).toEqual(
+      new Set(['16', '231']),
+    );
   });
 
   it('sharp form with a 2-module border when 4 does not fit; compact when nothing fits', () => {
@@ -82,7 +91,10 @@ describe('terminal QR code', () => {
 
   it('says how big the window must be for the sharp form', () => {
     const { needs } = terminalQr(link, { columns: 80, rows: 24 });
-    expect(needs).toEqual({ columns: qrMatrix(link, 2).length * 2, rows: qrMatrix(link, 2).length + 5 });
+    expect(needs).toEqual({
+      columns: qrMatrix(link, 2).length * 2,
+      rows: qrMatrix(link, 2).length + 5,
+    });
     expect(terminalQr(link, needs).mode).toBe('sharp');
   });
 

@@ -6,7 +6,9 @@ import { AppError } from './errors.js';
 const Payload = z.object({ u: z.iso.datetime(), i: z.uuid() });
 
 export function encodeListCursor(key: ConversationListKey): string {
-  return Buffer.from(JSON.stringify({ u: key.updatedAt.toISOString(), i: key.id })).toString('base64url');
+  return Buffer.from(JSON.stringify({ u: key.updatedAt.toISOString(), i: key.id })).toString(
+    'base64url',
+  );
 }
 
 export function decodeListCursor(cursor: string): ConversationListKey {

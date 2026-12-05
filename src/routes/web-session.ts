@@ -16,7 +16,11 @@ function guard(req: FastifyRequest, deps: Deps) {
   }
   // Browsers always send Origin on a cross-site POST/DELETE; a non-browser client may send none.
   if (req.headers.origin !== undefined && !sameOrigin(req.headers.origin, host)) {
-    throw new AppError(403, 'bad_origin', 'This request did not come from the assistant\'s own page.');
+    throw new AppError(
+      403,
+      'bad_origin',
+      "This request did not come from the assistant's own page.",
+    );
   }
 }
 
@@ -41,12 +45,19 @@ export const webCodeRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { d
   app.post('/web/codes', async (req, reply) => {
     const { purpose } = WebCodeBody.parse(req.body ?? {});
     if (purpose === 'open' && req.auth?.via !== 'key') {
-      throw new AppError(403, 'key_required', 'Only an API key can create a sign-in link.', { hint: 'Run llm open in a terminal.' });
+      throw new AppError(403, 'key_required', 'Only an API key can create a sign-in link.', {
+        hint: 'Run llm open in a terminal.',
+      });
     }
     if (purpose === 'pair' && !onThisComputer(req)) {
-      throw new AppError(403, 'pair_from_computer', 'Phones can only be connected from the computer running the assistant.', {
-        hint: 'On that computer, run llm phone (or use "Connect a phone" there).',
-      });
+      throw new AppError(
+        403,
+        'pair_from_computer',
+        'Phones can only be connected from the computer running the assistant.',
+        {
+          hint: 'On that computer, run llm phone (or use "Connect a phone" there).',
+        },
+      );
     }
     const { code, expiresAt } = await deps.webSessions.createCode(req.auth!.userId, purpose);
     return reply.code(201).send({ code, expiresAt: expiresAt.toISOString() });
@@ -70,9 +81,14 @@ export const webCodeRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { d
     const { id } = IdParams.parse(req.params);
     // A phone may sign itself out; removing other devices happens on the computer.
     if (id !== req.auth!.sessionId && !onThisComputer(req)) {
-      throw new AppError(403, 'manage_from_computer', 'Devices can only be removed from the computer running the assistant.', {
-        hint: 'On that computer: llm devices, or Devices in the page.',
-      });
+      throw new AppError(
+        403,
+        'manage_from_computer',
+        'Devices can only be removed from the computer running the assistant.',
+        {
+          hint: 'On that computer: llm devices, or Devices in the page.',
+        },
+      );
     }
     if (!(await deps.webSessions.revokeDevice(req.auth!.userId, id))) {
       throw new AppError(404, 'device_not_found', 'No such signed-in device.');
@@ -85,8 +101,15 @@ export const webCodeRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { d
     const listening = !['127.0.0.1', 'localhost', '::1'].includes(listenHost(deps.config));
     return {
       canPair: onThisComputer(req),
-      wifi: { listening, urls: listening ? lanAddresses().map((a) => `http://${a}:${deps.config.PORT}`) : [] },
-      tailscale: { name: ts?.name ?? null, url: ts ? `https://${ts.name}` : null, serving: ts?.serving ?? false },
+      wifi: {
+        listening,
+        urls: listening ? lanAddresses().map((a) => `http://${a}:${deps.config.PORT}`) : [],
+      },
+      tailscale: {
+        name: ts?.name ?? null,
+        url: ts ? `https://${ts.name}` : null,
+        serving: ts?.serving ?? false,
+      },
     };
   });
 };
@@ -96,18 +119,34 @@ export const webSessionRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, 
   app.post('/web/session', async (req, reply: FastifyReply) => {
     guard(req, deps);
     const { code } = RedeemCodeBody.parse(req.body);
-    const result = await deps.webSessions.redeem(code, { local: isLocalRequest(req), userAgent: req.headers['user-agent'] });
+    const result = await deps.webSessions.redeem(code, {
+      local: isLocalRequest(req),
+      userAgent: req.headers['user-agent'],
+    });
     if (result.kind === 'local_only') {
-      throw new AppError(403, 'open_link_local_only', 'This sign-in link only works on the computer running the assistant.', {
-        hint: 'To connect a phone, use the QR code from llm phone.',
-      });
+      throw new AppError(
+        403,
+        'open_link_local_only',
+        'This sign-in link only works on the computer running the assistant.',
+        {
+          hint: 'To connect a phone, use the QR code from llm phone.',
+        },
+      );
     }
     if (result.kind === 'invalid') {
-      throw new AppError(401, 'invalid_code', 'This sign-in link has expired or was already used.', {
-        hint: 'Run llm open again for a new one (llm phone for a phone).',
-      });
+      throw new AppError(
+        401,
+        'invalid_code',
+        'This sign-in link has expired or was already used.',
+        {
+          hint: 'Run llm open again for a new one (llm phone for a phone).',
+        },
+      );
     }
-    reply.setCookie(SESSION_COOKIE, result.token, { ...cookieOptions(req), maxAge: result.maxAgeSeconds });
+    reply.setCookie(SESSION_COOKIE, result.token, {
+      ...cookieOptions(req),
+      maxAge: result.maxAgeSeconds,
+    });
     return reply.code(204).send();
   });
 

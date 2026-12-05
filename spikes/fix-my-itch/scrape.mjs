@@ -27,17 +27,25 @@ async function get(url) {
 // 1. Find the Framer module that declares the CMS chunk.
 async function findChunkUrls() {
   const html = await (await get(PAGE)).text();
-  const modules = [...new Set(html.match(/https:\/\/framerusercontent\.com\/sites\/[^"']+?\.mjs/g) ?? [])];
+  const modules = [
+    ...new Set(html.match(/https:\/\/framerusercontent\.com\/sites\/[^"']+?\.mjs/g) ?? []),
+  ];
   const found = [];
   for (const m of modules) {
     if (/\/(react|motion|framer|rolldown-runtime)\.[^/]+\.mjs$/.test(m)) continue; // libraries
     const js = await (await get(m)).text();
     // new URL(`./X-chunk-default-0.framercms`,`https://framerusercontent.com/modules/.../X.js`).href.replace(`/modules/`,`/cms/`)
-    for (const [, file, base] of js.matchAll(/new URL\(`\.\/([\w-]+-chunk-[\w-]+\.framercms)`,`([^`]+)`\)/g)) {
-      found.push({ url: new URL(`./${file}`, base).href.replace('/modules/', '/cms/'), module: js });
+    for (const [, file, base] of js.matchAll(
+      /new URL\(`\.\/([\w-]+-chunk-[\w-]+\.framercms)`,`([^`]+)`\)/g,
+    )) {
+      found.push({
+        url: new URL(`./${file}`, base).href.replace('/modules/', '/cms/'),
+        module: js,
+      });
     }
   }
-  if (found.length === 0) throw new Error('No .framercms chunk found; the page layout may have changed.');
+  if (found.length === 0)
+    throw new Error('No .framercms chunk found; the page layout may have changed.');
   return found;
 }
 
@@ -51,23 +59,67 @@ function decode(buf) {
   const dec = new TextDecoder();
   let o = 0;
   const u8 = () => view.getUint8(o++);
-  const u16 = () => { const v = view.getUint16(o); o += 2; return v; };
-  const u32 = () => { const v = view.getUint32(o); o += 4; return v; };
-  const str = () => { const n = u32(); const s = dec.decode(buf.subarray(o, o + n)); o += n; return s; };
+  const u16 = () => {
+    const v = view.getUint16(o);
+    o += 2;
+    return v;
+  };
+  const u32 = () => {
+    const v = view.getUint32(o);
+    o += 4;
+    return v;
+  };
+  const str = () => {
+    const n = u32();
+    const s = dec.decode(buf.subarray(o, o + n));
+    o += n;
+    return s;
+  };
   const value = () => {
     const tag = u8();
     switch (tag) {
-      case 0: return null;
-      case 1: { const n = u16(); return Array.from({ length: n }, value); }
-      case 2: return u8() !== 0;
-      case 3: case 5: case 6: case 12: return str();
-      case 4: { const v = Number(view.getBigInt64(o)); o += 8; return new Date(v).toISOString(); }
-      case 7: case 10: return JSON.parse(str());
-      case 8: { const v = view.getFloat64(o); o += 8; return v; }
-      case 9: { const n = u16(); const obj = {}; for (let i = 0; i < n; i++) obj[str()] = value(); return obj; }
-      case 11: { const kind = view.getInt8(o++); if (kind === 0) return u32(); if (kind === 1) return str(); throw new Error('bad rich text'); }
-      case 13: return u32();
-      default: throw new Error(`unknown tag ${tag} at ${o - 1}`);
+      case 0:
+        return null;
+      case 1: {
+        const n = u16();
+        return Array.from({ length: n }, value);
+      }
+      case 2:
+        return u8() !== 0;
+      case 3:
+      case 5:
+      case 6:
+      case 12:
+        return str();
+      case 4: {
+        const v = Number(view.getBigInt64(o));
+        o += 8;
+        return new Date(v).toISOString();
+      }
+      case 7:
+      case 10:
+        return JSON.parse(str());
+      case 8: {
+        const v = view.getFloat64(o);
+        o += 8;
+        return v;
+      }
+      case 9: {
+        const n = u16();
+        const obj = {};
+        for (let i = 0; i < n; i++) obj[str()] = value();
+        return obj;
+      }
+      case 11: {
+        const kind = view.getInt8(o++);
+        if (kind === 0) return u32();
+        if (kind === 1) return str();
+        throw new Error('bad rich text');
+      }
+      case 13:
+        return u32();
+      default:
+        throw new Error(`unknown tag ${tag} at ${o - 1}`);
     }
   };
   const items = [];
@@ -86,8 +138,14 @@ function decode(buf) {
 // snake_case (e.g. "Itch Score" -> itch_score).
 function nameFields(items, moduleSource) {
   const titles = {};
-  for (const [, id, title] of moduleSource.matchAll(/(\w+):\{defaultValue:[^{}]*?title:`([^`]+)`/g)) {
-    titles[id] = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  for (const [, id, title] of moduleSource.matchAll(
+    /(\w+):\{defaultValue:[^{}]*?title:`([^`]+)`/g,
+  )) {
+    titles[id] = title
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
   }
   const ids = [...new Set(items.flatMap(Object.keys))];
   return Object.fromEntries(ids.map((id) => [id, titles[id] ?? id]));
@@ -110,8 +168,19 @@ const rows = all
   .map((r) => ({ ...r, itch_score: r.itch_score == null ? null : Number(r.itch_score) })) // stored as text
   .sort((a, b) => (b.itch_score ?? -1) - (a.itch_score ?? -1));
 const first = ['itch_score', 'category', 'title'];
-const cols = [...new Set([...first, ...Object.values(names)])]
-  .filter((c) => !['nextItemId', 'previousItemId'].includes(c));
-await writeFile(join(OUT, 'problems.json'), JSON.stringify({ source: PAGE, scrapedAt: new Date().toISOString(), fieldIds: names, items: rows }, null, 2));
-await writeFile(join(OUT, 'problems.csv'), [cols.join(','), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(','))].join('\n') + '\n');
+const cols = [...new Set([...first, ...Object.values(names)])].filter(
+  (c) => !['nextItemId', 'previousItemId'].includes(c),
+);
+await writeFile(
+  join(OUT, 'problems.json'),
+  JSON.stringify(
+    { source: PAGE, scrapedAt: new Date().toISOString(), fieldIds: names, items: rows },
+    null,
+    2,
+  ),
+);
+await writeFile(
+  join(OUT, 'problems.csv'),
+  [cols.join(','), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(','))].join('\n') + '\n',
+);
 console.log(`${rows.length} problems from ${chunks.length} chunk(s). Fields:`, names);

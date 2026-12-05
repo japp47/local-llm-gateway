@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 (2026-12-05)
+
+- Fixed: `llm --version` printed `0.1.0` whatever was installed. It now prints the installed
+  package's version, read from its `package.json`, and `unknown` for a CLI copied on its own.
+- The README opens with a screenshot of a real answer and its receipt (`npm run screenshot`
+  takes it again, from a throwaway data folder).
+- For contributors: the code is formatted with Prettier (`npm run format`), and
+  `CONTRIBUTING.md` lists the readability rules.
+
 ## 0.4.0 (2026-12-05)
 
 - **Privacy receipt under every answer.** "🔒 On this computer · llama3.2:3b"; tap it for

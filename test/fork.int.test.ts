@@ -17,9 +17,16 @@ describe('conversation forks', () => {
   });
 
   const create = async (headers: Headers, body: object = {}) =>
-    (await t.app.inject({ method: 'POST', url: '/v1/conversations', headers, payload: body })).json() as { id: string };
+    (
+      await t.app.inject({ method: 'POST', url: '/v1/conversations', headers, payload: body })
+    ).json() as { id: string };
   const send = (headers: Headers, id: string, content: string) =>
-    t.app.inject({ method: 'POST', url: `/v1/conversations/${id}/messages`, headers, payload: { content } });
+    t.app.inject({
+      method: 'POST',
+      url: `/v1/conversations/${id}/messages`,
+      headers,
+      payload: { content },
+    });
   const get = async (headers: Headers, id: string) =>
     (await t.app.inject({ method: 'GET', url: `/v1/conversations/${id}`, headers })).json();
   const fork = (headers: Headers, id: string, body: object) =>
@@ -93,7 +100,10 @@ describe('conversation forks', () => {
   it('rejects models that are not allowed', async () => {
     const a = await t.addUser('a@example.com');
     const { conv, messages } = await twoTurns(a.headers);
-    const res = await fork(a.headers, conv.id, { fromMessageId: messages[1]!.id, defaultModel: 'huge-model' });
+    const res = await fork(a.headers, conv.id, {
+      fromMessageId: messages[1]!.id,
+      defaultModel: 'huge-model',
+    });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('model_not_allowed');
   });
@@ -105,7 +115,9 @@ describe('conversation forks', () => {
     const other = await twoTurns(a.headers, { title: 'other' });
     const empty = await create(a.headers);
 
-    const missing = await fork(a.headers, '00000000-0000-4000-8000-000000000000', { fromMessageId: messages[0]!.id });
+    const missing = await fork(a.headers, '00000000-0000-4000-8000-000000000000', {
+      fromMessageId: messages[0]!.id,
+    });
     expect(missing.json().error.code).toBe('conversation_not_found');
 
     const stranger = await fork(b.headers, conv.id, { fromMessageId: messages[0]!.id });
@@ -125,7 +137,13 @@ describe('conversation forks', () => {
     const { conv } = await twoTurns(a.headers);
     expect((await fork(a.headers, conv.id, {})).statusCode).toBe(400);
     expect((await fork(a.headers, conv.id, { fromMessageId: 'nope' })).statusCode).toBe(400);
-    expect((await fork(a.headers, 'not-a-uuid', { fromMessageId: '00000000-0000-4000-8000-000000000000' })).statusCode).toBe(400);
+    expect(
+      (
+        await fork(a.headers, 'not-a-uuid', {
+          fromMessageId: '00000000-0000-4000-8000-000000000000',
+        })
+      ).statusCode,
+    ).toBe(400);
   });
 
   it('keeps a branch alive, detached from its parent, when the parent is deleted', async () => {
@@ -133,7 +151,11 @@ describe('conversation forks', () => {
     const { conv, messages } = await twoTurns(a.headers);
     const branch = (await fork(a.headers, conv.id, { fromMessageId: messages[1]!.id })).json();
 
-    const del = await t.app.inject({ method: 'DELETE', url: `/v1/conversations/${conv.id}`, headers: a.headers });
+    const del = await t.app.inject({
+      method: 'DELETE',
+      url: `/v1/conversations/${conv.id}`,
+      headers: a.headers,
+    });
     expect(del.statusCode).toBe(204);
 
     const after = await get(a.headers, branch.id);

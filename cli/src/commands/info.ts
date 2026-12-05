@@ -8,20 +8,30 @@ import { getClient } from './shared.js';
 export async function modelsCommand(opts: { json?: boolean }): Promise<void> {
   const { data } = await getClient().models();
   if (opts.json) return void console.log(JSON.stringify(data, null, 2));
-  for (const m of data) console.log(`${m.default ? '*' : ' '} ${m.id}${m.default ? out.dim('  (server default)') : ''}`);
+  for (const m of data)
+    console.log(
+      `${m.default ? '*' : ' '} ${m.id}${m.default ? out.dim('  (server default)') : ''}`,
+    );
 }
 
 const num = (v: number | null, suffix = '') => (v === null ? '-' : `${v}${suffix}`);
 
-export async function statsCommand(opts: { hours: string; recent: string; json?: boolean }): Promise<void> {
+export async function statsCommand(opts: {
+  hours: string;
+  recent: string;
+  json?: boolean;
+}): Promise<void> {
   const hours = Number(opts.hours);
   const recent = Number(opts.recent);
-  if (!Number.isInteger(hours) || hours < 1 || hours > 720) throw new CliError('--hours must be between 1 and 720');
-  if (!Number.isInteger(recent) || recent < 0 || recent > 50) throw new CliError('--recent must be between 0 and 50');
+  if (!Number.isInteger(hours) || hours < 1 || hours > 720)
+    throw new CliError('--hours must be between 1 and 720');
+  if (!Number.isInteger(recent) || recent < 0 || recent > 50)
+    throw new CliError('--recent must be between 0 and 50');
 
   const s = await getClient().stats(hours, recent);
   if (opts.json) return void console.log(JSON.stringify(s, null, 2));
-  if (s.models.length === 0) return void console.log(out.dim(`No generations in the last ${hours}h.`));
+  if (s.models.length === 0)
+    return void console.log(out.dim(`No generations in the last ${hours}h.`));
 
   console.log(out.bold(`Last ${hours}h`));
   const [head, ...rows] = renderTable(
@@ -80,14 +90,23 @@ export async function configSetCommand(
 
 export function configShowCommand(): void {
   const c = loadConfig();
-  const from = (k: ConfigKey, name: string) => (c.overrides?.includes(k) ? out.dim(`  (from ${name})`) : '');
+  const from = (k: ConfigKey, name: string) =>
+    c.overrides?.includes(k) ? out.dim(`  (from ${name})`) : '';
   console.log(`profile  ${c.currentProfile ?? '(none)'}`);
   console.log(`baseUrl  ${c.baseUrl}${from('baseUrl', 'LLM_BASE_URL')}`);
-  const localKey = c.keySource === 'local-gateway' ? out.dim('  (from the gateway on this computer)') : '';
+  const localKey =
+    c.keySource === 'local-gateway' ? out.dim('  (from the gateway on this computer)') : '';
   console.log(`apiKey   ${maskKey(c.apiKey)}${from('apiKey', 'LLM_API_KEY')}${localKey}`);
   console.log(`model    ${c.model ?? '(server default)'}${from('model', 'LLM_MODEL')}`);
-  console.log(out.dim(`file     ${configPath()}  (env LLM_BASE_URL / LLM_API_KEY / LLM_MODEL override it)`));
-  if (c.keyWithheldFor) console.log(out.dim('note     the saved key is not used because LLM_BASE_URL points to a different gateway'));
+  console.log(
+    out.dim(`file     ${configPath()}  (env LLM_BASE_URL / LLM_API_KEY / LLM_MODEL override it)`),
+  );
+  if (c.keyWithheldFor)
+    console.log(
+      out.dim(
+        'note     the saved key is not used because LLM_BASE_URL points to a different gateway',
+      ),
+    );
   if (c.profileProblem) console.log(out.dim(`note     ${c.profileProblem}`));
   if (c.localKeyIgnored) console.log(out.dim(`note     ${c.localKeyIgnored}`));
 }

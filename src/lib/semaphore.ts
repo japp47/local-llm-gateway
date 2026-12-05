@@ -13,8 +13,12 @@ export class Semaphore {
     private readonly maxQueue: number,
   ) {}
 
-  get inFlight() { return this.active; }
-  get queued() { return this.waiters.length; }
+  get inFlight() {
+    return this.active;
+  }
+  get queued() {
+    return this.waiters.length;
+  }
 
   async acquire(signal?: AbortSignal): Promise<() => void> {
     if (this.active < this.max) {
@@ -46,7 +50,8 @@ export class Semaphore {
       if (released) return;
       released = true;
       const next = this.waiters.shift();
-      if (next) next(); // hand the slot over directly
+      if (next)
+        next(); // hand the slot over directly
       else this.active--;
     };
   }

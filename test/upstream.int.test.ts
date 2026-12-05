@@ -7,9 +7,11 @@ import { makeTestApp, parseSse, waitFor } from './helpers.js';
 type T = Awaited<ReturnType<typeof makeTestApp>>;
 
 const sseData = (obj: unknown) => `data: ${JSON.stringify(obj)}\n\n`;
-const delta = (content: string) => sseData({ choices: [{ delta: { content }, finish_reason: null }] });
+const delta = (content: string) =>
+  sseData({ choices: [{ delta: { content }, finish_reason: null }] });
 const finish = sseData({ choices: [{ delta: {}, finish_reason: 'stop' }] });
-const usage = (p: number, c: number) => sseData({ choices: [], usage: { prompt_tokens: p, completion_tokens: c } });
+const usage = (p: number, c: number) =>
+  sseData({ choices: [], usage: { prompt_tokens: p, completion_tokens: c } });
 
 /** A stand-in for Ollama's OpenAI-compatible endpoint. */
 class FakeOllama {
@@ -35,17 +37,23 @@ class FakeOllama {
     if (req.method === 'GET' && req.url === '/api/tags') {
       // The receipt looks up the model's digest; answer like an Ollama with one local model.
       res.writeHead(200, { 'content-type': 'application/json' }).end(
-        JSON.stringify({ models: [{ name: 'fake-model:latest', size: 1000, digest: 'sha256:feedface' }] }),
+        JSON.stringify({
+          models: [{ name: 'fake-model:latest', size: 1000, digest: 'sha256:feedface' }],
+        }),
       );
       return;
     }
     if (req.url === '/api/show') {
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ capabilities: ['completion'] }));
+      res
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ capabilities: ['completion'] }));
       return;
     }
     const body = JSON.parse(raw);
     this.requests.push(body);
-    res.on('close', () => { if (!res.writableEnded) this.upstreamClosed = true; });
+    res.on('close', () => {
+      if (!res.writableEnded) this.upstreamClosed = true;
+    });
 
     if (this.mode === 'error') {
       res.writeHead(500, { 'content-type': 'application/json' }).end('{"error":"model crashed"}');
@@ -53,21 +61,28 @@ class FakeOllama {
     }
     if (this.mode === 'missing') {
       // Ollama 0.35's exact answer for a model that was never pulled
-      res.writeHead(404, { 'content-type': 'application/json' }).end(
-        `{"error":{"message":"model '${body.model}' not found","type":"not_found_error","param":null,"code":null}}`,
-      );
+      res
+        .writeHead(404, { 'content-type': 'application/json' })
+        .end(
+          `{"error":{"message":"model '${body.model}' not found","type":"not_found_error","param":null,"code":null}}`,
+        );
       return;
     }
     if (this.mode === 'oom') {
       // Ollama refuses to load before trying, when its memory check fails
-      res.writeHead(500, { 'content-type': 'application/json' }).end(
-        '{"error":{"message":"model requires more system memory (17.5 GiB) than is available (9.8 GiB)","type":"api_error","param":null,"code":null}}',
-      );
+      res
+        .writeHead(500, { 'content-type': 'application/json' })
+        .end(
+          '{"error":{"message":"model requires more system memory (17.5 GiB) than is available (9.8 GiB)","type":"api_error","param":null,"code":null}}',
+        );
       return;
     }
     if (!body.stream) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(
-        JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Hi there' } }], usage: { prompt_tokens: 7, completion_tokens: 3 } }),
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: 'Hi there' } }],
+          usage: { prompt_tokens: 7, completion_tokens: 3 },
+        }),
       );
       return;
     }
@@ -117,9 +132,16 @@ describe('against a fake Ollama upstream', () => {
   });
 
   const sendMsg = async (headers: Record<string, string>, id: string, content = 'hello') =>
-    t.app.inject({ method: 'POST', url: `/v1/conversations/${id}/messages`, headers, payload: { content } });
+    t.app.inject({
+      method: 'POST',
+      url: `/v1/conversations/${id}/messages`,
+      headers,
+      payload: { content },
+    });
   const newConv = async (headers: Record<string, string>) =>
-    (await t.app.inject({ method: 'POST', url: '/v1/conversations', headers, payload: {} })).json() as { id: string };
+    (
+      await t.app.inject({ method: 'POST', url: '/v1/conversations', headers, payload: {} })
+    ).json() as { id: string };
 
   it('streams through OllamaProvider and records provider-reported usage', async () => {
     const a = await t.addUser('a@example.com');
@@ -127,8 +149,17 @@ describe('against a fake Ollama upstream', () => {
     const res = await sendMsg(a.headers, conv.id);
 
     const events = parseSse(res.payload);
-    expect(events.filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe('Hi there');
-    expect(events.find((e) => e.event === 'meta')!.data).toMatchObject({ promptTokens: 11, completionTokens: 5, usageSource: 'provider' });
+    expect(
+      events
+        .filter((e) => e.event === 'delta')
+        .map((e) => e.data.text)
+        .join(''),
+    ).toBe('Hi there');
+    expect(events.find((e) => e.event === 'meta')!.data).toMatchObject({
+      promptTokens: 11,
+      completionTokens: 5,
+      usageSource: 'provider',
+    });
     expect(ollama.requests[0]).toMatchObject({ model: 'fake-model', stream: true });
     // The receipt: Ollama on this computer, and the exact model file from its model list.
     expect(events.find((e) => e.event === 'meta')!.data.receipt).toMatchObject({
@@ -145,7 +176,12 @@ describe('against a fake Ollama upstream', () => {
     const conv = await newConv(a.headers);
     const res = await sendMsg(a.headers, conv.id);
     const events = parseSse(res.payload);
-    expect(events.filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe('Hi there');
+    expect(
+      events
+        .filter((e) => e.event === 'delta')
+        .map((e) => e.data.text)
+        .join(''),
+    ).toBe('Hi there');
     expect(events.find((e) => e.event === 'meta')!.data.promptTokens).toBe(11);
   });
 
@@ -201,7 +237,10 @@ describe('against a fake Ollama upstream', () => {
     });
     expect(events.at(-1)!.data).toMatchObject({ type: 'done', status: 'partial' });
     const msgs = (await t.deps.repos.messages.listPage(conv.id)).rows;
-    expect(msgs.map((m) => [m.role, m.status])).toEqual([['user', 'complete'], ['assistant', 'partial']]);
+    expect(msgs.map((m) => [m.role, m.status])).toEqual([
+      ['user', 'complete'],
+      ['assistant', 'partial'],
+    ]);
     const rows = await t.deps.repos.generations.listByUser(a.userId);
     expect(rows[0]).toMatchObject({ status: 'partial', errorCode: 'model_stopped' });
   });
@@ -210,11 +249,21 @@ describe('against a fake Ollama upstream', () => {
     const a = await t.addUser('a@example.com');
     const body = { model: 'fake-model', messages: [{ role: 'user', content: 'hi' }] };
 
-    const plain = await t.app.inject({ method: 'POST', url: '/v1/chat/completions', headers: a.headers, payload: body });
+    const plain = await t.app.inject({
+      method: 'POST',
+      url: '/v1/chat/completions',
+      headers: a.headers,
+      payload: body,
+    });
     expect(plain.statusCode).toBe(200);
     expect(plain.json().choices[0].message.content).toBe('Hi there');
 
-    const streamed = await t.app.inject({ method: 'POST', url: '/v1/chat/completions', headers: a.headers, payload: { ...body, stream: true } });
+    const streamed = await t.app.inject({
+      method: 'POST',
+      url: '/v1/chat/completions',
+      headers: a.headers,
+      payload: { ...body, stream: true },
+    });
     expect(streamed.statusCode).toBe(200);
     expect(streamed.headers['x-request-id']).toMatch(/^req_/);
     expect(streamed.payload).toContain('data: [DONE]');
@@ -236,15 +285,22 @@ describe('against a fake Ollama upstream', () => {
     });
     const reader = res.body!.getReader();
     let seen = '';
-    while (!seen.includes('event: delta')) seen += new TextDecoder().decode((await reader.read()).value);
+    while (!seen.includes('event: delta'))
+      seen += new TextDecoder().decode((await reader.read()).value);
     ac.abort();
 
     await waitFor(() => t.deps.limiter.inFlight === 0 && ollama.upstreamClosed);
     await waitFor(async () => (await t.deps.repos.generations.listByUser(a.userId)).length === 1);
 
     const rows = await t.deps.repos.generations.listByUser(a.userId);
-    expect(rows[0]).toMatchObject({ conversationId: conv.id, status: 'partial', errorCode: 'aborted' });
-    const assistant = (await t.deps.repos.messages.listPage(conv.id)).rows.find((m) => m.role === 'assistant');
+    expect(rows[0]).toMatchObject({
+      conversationId: conv.id,
+      status: 'partial',
+      errorCode: 'aborted',
+    });
+    const assistant = (await t.deps.repos.messages.listPage(conv.id)).rows.find(
+      (m) => m.role === 'assistant',
+    );
     expect(assistant).toMatchObject({ status: 'partial' });
     expect(assistant!.content).toContain('tok0');
 

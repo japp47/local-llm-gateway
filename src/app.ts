@@ -97,7 +97,8 @@ export async function buildApp(opts: BuildOptions = {}) {
   // Every registered route, so the contract test can check each one is documented.
   const routes: { method: string; url: string }[] = [];
   app.addHook('onRoute', (r) => {
-    for (const method of [r.method].flat()) if (method !== 'HEAD') routes.push({ method, url: r.url });
+    for (const method of [r.method].flat())
+      if (method !== 'HEAD') routes.push({ method, url: r.url });
   });
 
   // Single-user mode, request from the network (a paired phone, or through Tailscale): only
@@ -106,9 +107,20 @@ export async function buildApp(opts: BuildOptions = {}) {
     app.addHook('onRequest', async (req, reply) => {
       if (isLocalRequest(req)) return;
       const path = req.url.split('?')[0]!;
-      const allowed = path === '/' || path.startsWith('/assets/') || path === '/web/session' || path.startsWith('/v1/') || path === '/healthz';
+      const allowed =
+        path === '/' ||
+        path.startsWith('/assets/') ||
+        path === '/web/session' ||
+        path.startsWith('/v1/') ||
+        path === '/healthz';
       if (!allowed) {
-        return reply.code(404).send({ error: { code: 'not_found', message: `There is no ${req.method} ${path}.`, request_id: req.id } });
+        return reply.code(404).send({
+          error: {
+            code: 'not_found',
+            message: `There is no ${req.method} ${path}.`,
+            request_id: req.id,
+          },
+        });
       }
     });
   }
@@ -116,7 +128,11 @@ export async function buildApp(opts: BuildOptions = {}) {
   // Unknown URLs get the same error shape as everything else.
   app.setNotFoundHandler((req, reply) =>
     reply.code(404).send({
-      error: { code: 'not_found', message: `There is no ${req.method} ${req.url.split('?')[0]}.`, request_id: req.id },
+      error: {
+        code: 'not_found',
+        message: `There is no ${req.method} ${req.url.split('?')[0]}.`,
+        request_id: req.id,
+      },
     }),
   );
 
@@ -124,7 +140,12 @@ export async function buildApp(opts: BuildOptions = {}) {
     if (err instanceof AppError) {
       for (const [k, v] of Object.entries(err.headers)) reply.header(k, v);
       return reply.code(err.status).send({
-        error: { code: err.code, message: err.message, ...(err.hint ? { hint: err.hint } : {}), request_id: req.id },
+        error: {
+          code: err.code,
+          message: err.message,
+          ...(err.hint ? { hint: err.hint } : {}),
+          request_id: req.id,
+        },
       });
     }
     if (err instanceof ZodError) {
@@ -167,7 +188,12 @@ export async function buildApp(opts: BuildOptions = {}) {
   const ollama = opts.ollama ?? new OllamaModels(config.OLLAMA_URL);
   const auth = new AuthService(repos.apiKeys);
   const webSessions = new WebSessionService(storage.webSessions);
-  const webHosts = new WebHosts({ extra: config.webHosts, detect: opts.detectNetwork ?? false, port: config.PORT, fixed: opts.networkHosts });
+  const webHosts = new WebHosts({
+    extra: config.webHosts,
+    detect: opts.detectNetwork ?? false,
+    port: config.PORT,
+    fixed: opts.networkHosts,
+  });
   const models = new ModelsService({
     ...config.models,
     source: ollama,
@@ -190,7 +216,20 @@ export async function buildApp(opts: BuildOptions = {}) {
     generations: repos.generations,
     savedOn: config.mode === 'single' ? 'this_computer' : 'server',
   });
-  const deps: Deps = { config, storage, limiter, metrics, provider, ollama, auth, webSessions, webHosts, conversations, models, repos };
+  const deps: Deps = {
+    config,
+    storage,
+    limiter,
+    metrics,
+    provider,
+    ollama,
+    auth,
+    webSessions,
+    webHosts,
+    conversations,
+    models,
+    repos,
+  };
 
   let redis: Redis | null = null;
   if (config.REDIS_URL) {
@@ -241,7 +280,9 @@ export async function buildApp(opts: BuildOptions = {}) {
   await app.register(cookie); // parses cookies for the web page's session (no signing: the token is random)
   await app.register(healthRoutes, { deps });
   await app.register(webSessionRoutes, { deps });
-  await app.register(webPageRoutes, { root: opts.webRoot === undefined ? findWebRoot() : opts.webRoot });
+  await app.register(webPageRoutes, {
+    root: opts.webRoot === undefined ? findWebRoot() : opts.webRoot,
+  });
 
   await app.register(
     async (v1) => {

@@ -5,7 +5,15 @@
 // calls the same code through POST /v1/backup). Restore runs while the gateway is stopped
 // (`npm run restore -- <file>`): a database can't be swapped under a running app. It never
 // deletes anything: the database it replaces is moved aside first.
-import { chmodSync, copyFileSync, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
 import Database from 'better-sqlite3';
 import type { config } from '../config.js';
@@ -48,9 +56,13 @@ export function inspectBackup(file: string): Inspection {
     if (db.pragma('integrity_check', { simple: true }) !== 'ok') {
       return { ok: false, reason: 'The file is damaged (SQLite integrity check failed).' };
     }
-    const has = (t: string) => !!db!.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(t);
+    const has = (t: string) =>
+      !!db!.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(t);
     if (!has('conversations') || !has('messages') || !has('__drizzle_migrations')) {
-      return { ok: false, reason: "The file is a SQLite database, but not one of the assistant's." };
+      return {
+        ok: false,
+        reason: "The file is a SQLite database, but not one of the assistant's.",
+      };
     }
     const count = (sql: string) => (db!.prepare(sql).get() as { n: number }).n;
     return {
@@ -60,14 +72,21 @@ export function inspectBackup(file: string): Inspection {
       migrations: count('select count(*) as n from __drizzle_migrations'),
     };
   } catch {
-    return { ok: false, reason: "The file isn't an assistant backup (it can't be opened as a database)." };
+    return {
+      ok: false,
+      reason: "The file isn't an assistant backup (it can't be opened as a database).",
+    };
   } finally {
     db?.close();
   }
 }
 
 /** Writes a checked backup to DATA_DIR/backups/gateway-<time>.db (0600: it holds every chat). */
-export async function createBackup(storage: Storage, config: config, now = new Date()): Promise<BackupSummary> {
+export async function createBackup(
+  storage: Storage,
+  config: config,
+  now = new Date(),
+): Promise<BackupSummary> {
   if (config.mode !== 'single' || !storage.backup) {
     throw new BackupError(
       'This gateway uses a shared Postgres database, which is backed up with Postgres tools.',
@@ -120,7 +139,10 @@ export function restoreBackup(config: config, file: string, now = new Date()): R
   const check = inspectBackup(file);
   if (!check.ok) throw new BackupError(check.reason);
   if (check.migrations > availableMigrations('sqlite')) {
-    throw new BackupError('This backup was made by a newer version of the assistant.', 'Update the assistant, then restore again.');
+    throw new BackupError(
+      'This backup was made by a newer version of the assistant.',
+      'Update the assistant, then restore again.',
+    );
   }
 
   mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
@@ -130,7 +152,10 @@ export function restoreBackup(config: config, file: string, now = new Date()): R
     release = acquireInstanceLock(lockPath(config), { restoring: basename(file) });
   } catch (err) {
     if (!(err instanceof StartupError)) throw err;
-    throw new BackupError('The assistant is running. Stop it first, then restore.', 'Press Ctrl+C in its window (or quit the app), then run the restore again.');
+    throw new BackupError(
+      'The assistant is running. Stop it first, then restore.',
+      'Press Ctrl+C in its window (or quit the app), then run the restore again.',
+    );
   }
 
   try {
@@ -148,7 +173,11 @@ export function restoreBackup(config: config, file: string, now = new Date()): R
     copyFileSync(file, tmp);
     chmodSync(tmp, 0o600);
     renameSync(tmp, target);
-    return { conversations: check.conversations, messages: check.messages, ...(previous ? { previous } : {}) };
+    return {
+      conversations: check.conversations,
+      messages: check.messages,
+      ...(previous ? { previous } : {}),
+    };
   } finally {
     release();
   }

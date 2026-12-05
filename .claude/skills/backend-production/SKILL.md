@@ -35,7 +35,8 @@ Scripts (run from the repo root):
 | `bash .claude/skills/backend-production/scripts/quality-gates.sh verify` | after editing: typecheck, unit (root + `cli/`), integration on Postgres and SQLite, OpenAPI freshness, Drizzle drift, diff guard, comparison with the baseline |
 | `node .claude/skills/backend-production/scripts/diff-guard.mjs` | scan only the added lines for risky patterns |
 
-`QG_FAST=1` runs typecheck, unit tests and the diff guard only (while iterating). A gate that
+`QG_FAST=1` runs typecheck, unit tests, the format check and the diff guard only (while
+iterating). `npm run format` fixes what the format gate finds. A gate that
 cannot run prints `SKIPPED` with the reason; report it as skipped, never as passed.
 
 ---
@@ -210,6 +211,42 @@ Do not commit or push: the owner does. Suggest a Conventional commit message.
   conversation (409), queue full, provider refused at open, disconnect mid-stream.
 - Deterministic: fixed clocks and ids where it matters; each test creates its own data.
 
+## 11. Readability and style
+
+Code is read far more often than it is written; the owner reviews every diff by eye. Aim for
+code a reader understands top to bottom on the first pass.
+
+**Formatting is not a choice.** Prettier owns layout (`.prettierrc.json`: single quotes,
+semicolons, 100 columns). Write, then run `npm run format`; never hand-align or argue with it.
+If Prettier produces something hard to read, the code is too dense: restructure it (name a
+value, extract a function), don't fight the formatter.
+
+**Constants**
+- Named constants for every limit, timeout, name and user-facing string; no magic values.
+- In the CLI, constants live in `cli/src/utils/constants.ts`. In the gateway, values a user
+  can set belong in `src/config.ts`; the rest go at the top of the module that owns them.
+- Never declare a constant in the middle of a file or inside a function body.
+
+**Names**
+- Full words that say what a thing is or does: `readPackageVersion`, not `rpv` or `getData`.
+- Functions are verbs, values are nouns, booleans read as a question (`isLocal`, `hasKey`).
+- A name a reader has to look up is the wrong name.
+
+**Functions**
+- One job per function. If you need "and" to describe it, split it.
+- Small, named helpers over clever expressions: no nested ternaries, no chains a reader
+  has to evaluate in their head. Name the intermediate value instead.
+- Return early for the unusual case; keep the main path unindented.
+- Exported functions have an explicit return type.
+
+**Comments** say *why* (a trade-off, a trap, a link to the spec), never *what* the next line
+does. Each module opens with a short comment on its job.
+
+**Tests read like a spec**
+- The test name is the behaviour in plain words: `says unknown for a broken file`.
+- One behaviour per `it`; arrange, act, assert, separated by blank lines.
+- Name fixture paths and helpers (`TSX`, `writeJson`) instead of inlining long expressions.
+
 ---
 
 # Part C: Anti-patterns to catch in your own diff
@@ -229,6 +266,8 @@ Do not commit or push: the owner does. Suggest a Conventional commit message.
 12. A new abstraction, option or config knob with a single caller and no need.
 13. Unrelated edits mixed into the change.
 14. Claiming checks passed without running them in this session.
+15. Unformatted code, or a constant declared mid-file or inside a function.
+16. Dense code: nested ternaries, unnamed intermediate values, a function doing two jobs.
 
 ---
 
@@ -253,4 +292,5 @@ Do not commit or push: the owner does. Suggest a Conventional commit message.
 **Gates**
 - [ ] `quality-gates.sh verify` run; each gate PASS or honestly reported SKIPPED/FAIL.
 - [ ] `diff-guard` findings fixed or justified with `// guard: ignore[rule] reason`.
+- [ ] Format gate PASS; constants in their file; names, functions and tests follow section 11.
 - [ ] Files changed and how to test by hand listed; commit message suggested, not committed.

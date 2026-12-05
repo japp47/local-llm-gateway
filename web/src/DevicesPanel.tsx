@@ -12,14 +12,23 @@ interface Pairing {
   expiresAt: number;
 }
 
-const describeError = (err: unknown) => (err instanceof ApiError ? `${err.message}${err.hint ? ` ${err.hint}` : ''}` : String(err));
+const describeError = (err: unknown) =>
+  err instanceof ApiError ? `${err.message}${err.hint ? ` ${err.hint}` : ''}` : String(err);
 
 /**
  * Phones & devices: connect a phone with a QR code, see every signed-in browser, and remove
  * one in a click. Pairing and removing others work only on the computer running the
  * assistant; a phone sees the list and can sign itself out.
  */
-export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClose(): void; onSignedOut(): void; autoPair?: boolean }) {
+export function DevicesPanel({
+  onClose,
+  onSignedOut,
+  autoPair = false,
+}: {
+  onClose(): void;
+  onSignedOut(): void;
+  autoPair?: boolean;
+}) {
   const [info, setInfo] = useState<PhoneInfo | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [pairing, setPairing] = useState<Pairing | null>(null);
@@ -44,7 +53,14 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
   useEffect(() => {
     if (!pairing) return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
-    const refresh = setInterval(() => void api.devices().then((d) => setDevices(d.data), () => {}), 4000);
+    const refresh = setInterval(
+      () =>
+        void api.devices().then(
+          (d) => setDevices(d.data),
+          () => {},
+        ),
+      4000,
+    );
     return () => {
       clearInterval(tick);
       clearInterval(refresh);
@@ -75,7 +91,9 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
   }, [autoPair, info]); // connect() reads `info`, so this runs again once it has loaded
 
   const remove = async (d: Device) => {
-    const label = d.current ? 'Sign out this browser?' : `Remove ${d.deviceName ?? 'this device'}? It is signed out at once.`;
+    const label = d.current
+      ? 'Sign out this browser?'
+      : `Remove ${d.deviceName ?? 'this device'}? It is signed out at once.`;
     if (!confirm(label)) return;
     try {
       await api.removeDevice(d.id);
@@ -94,10 +112,16 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
       <div className="panel">
         <header className="panel-header">
           <h2 id="devices-title">Phones &amp; devices</h2>
-          <button type="button" className="ghost" onClick={onClose} aria-label="Close">×</button>
+          <button type="button" className="ghost" onClick={onClose} aria-label="Close">
+            ×
+          </button>
         </header>
 
-        {error && <p className="panel-error" role="alert">{error}</p>}
+        {error && (
+          <p className="panel-error" role="alert">
+            {error}
+          </p>
+        )}
 
         {info?.canPair && (
           <section className="pair">
@@ -106,18 +130,27 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
               <div className="muted">
                 <p>Phones can't reach the assistant yet. Choose one:</p>
                 <ul>
-                  <li><strong>Same Wi-Fi</strong> (at home; not encrypted): stop the assistant and start it with <code>llm start --phone</code>.</li>
                   <li>
-                    <strong>Anywhere, encrypted:</strong> Tailscale on this computer and your phone, then{' '}
-                    <code>tailscale serve --bg {location.port || '80'}</code>.
-                    {info.tailscale.name && <> Tailscale is installed here ({info.tailscale.name}).</>}
+                    <strong>Same Wi-Fi</strong> (at home; not encrypted): stop the assistant and
+                    start it with <code>llm start --phone</code>.
+                  </li>
+                  <li>
+                    <strong>Anywhere, encrypted:</strong> Tailscale on this computer and your phone,
+                    then <code>tailscale serve --bg {location.port || '80'}</code>.
+                    {info.tailscale.name && (
+                      <> Tailscale is installed here ({info.tailscale.name}).</>
+                    )}
                   </li>
                 </ul>
-                <button type="button" className="ghost" onClick={() => void load()}>Check again</button>
+                <button type="button" className="ghost" onClick={() => void load()}>
+                  Check again
+                </button>
               </div>
             )}
             {target && !pairing && (
-              <button type="button" className="primary" onClick={() => void connect()}>Show a QR code</button>
+              <button type="button" className="primary" onClick={() => void connect()}>
+                Show a QR code
+              </button>
             )}
             {target && pairing && (
               <div className="qr">
@@ -125,15 +158,27 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
                   <p className="muted">This code has expired.</p>
                 ) : (
                   <>
-                    <img src={pairing.qr} alt="QR code to connect a phone" width={240} height={240} />
-                    <p>Scan with your phone's camera. Works once, for <strong>{mmss(pairing.expiresAt - now)}</strong>.</p>
+                    <img
+                      src={pairing.qr}
+                      alt="QR code to connect a phone"
+                      width={240}
+                      height={240}
+                    />
+                    <p>
+                      Scan with your phone's camera. Works once, for{' '}
+                      <strong>{mmss(pairing.expiresAt - now)}</strong>.
+                    </p>
                     <p className="muted small">
-                      {pairing.via === 'tailscale' ? 'Through Tailscale: encrypted, works anywhere.' : 'Same Wi-Fi only; the connection is not encrypted.'}{' '}
+                      {pairing.via === 'tailscale'
+                        ? 'Through Tailscale: encrypted, works anywhere.'
+                        : 'Same Wi-Fi only; the connection is not encrypted.'}{' '}
                       {pairing.url}
                     </p>
                   </>
                 )}
-                <button type="button" className="ghost" onClick={() => void connect()}>New code</button>
+                <button type="button" className="ghost" onClick={() => void connect()}>
+                  New code
+                </button>
               </div>
             )}
           </section>
@@ -148,7 +193,8 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
                   <strong>{d.deviceName ?? 'Browser'}</strong>
                   {d.current && <span className="tag">this one</span>}
                   <div className="muted small">
-                    {d.createdFrom === 'local' ? 'This computer' : 'Paired device'} · last used {new Date(d.lastSeenAt).toLocaleString()}
+                    {d.createdFrom === 'local' ? 'This computer' : 'Paired device'} · last used{' '}
+                    {new Date(d.lastSeenAt).toLocaleString()}
                   </div>
                 </div>
                 {(info?.canPair || d.current) && (
@@ -160,7 +206,11 @@ export function DevicesPanel({ onClose, onSignedOut, autoPair = false }: { onClo
             ))}
             {devices.length === 0 && <li className="muted">Nothing signed in.</li>}
           </ul>
-          {!info?.canPair && <p className="muted small">Connect or remove other devices on the computer running the assistant.</p>}
+          {!info?.canPair && (
+            <p className="muted small">
+              Connect or remove other devices on the computer running the assistant.
+            </p>
+          )}
         </section>
       </div>
     </div>

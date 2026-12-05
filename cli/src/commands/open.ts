@@ -4,7 +4,10 @@ import { out } from '../format.js';
 import { getClient } from './shared.js';
 
 /** How to open a URL in the default browser on this system. */
-export function browserCommand(url: string, platform: NodeJS.Platform = process.platform): [string, string[]] {
+export function browserCommand(
+  url: string,
+  platform: NodeJS.Platform = process.platform,
+): [string, string[]] {
   if (platform === 'darwin') return ['open', [url]];
   if (platform === 'win32') return ['cmd', ['/c', 'start', '""', url]];
   return ['xdg-open', [url]];
@@ -31,11 +34,17 @@ export async function openCommand(opts: { print?: boolean; show?: 'phone' }): Pr
       });
     });
     if (opened) {
-      console.log(opts.show === 'phone' ? 'Showing the QR code in your browser ("Phones & devices").' : `Opening the assistant in your browser: ${baseUrl}`);
+      console.log(
+        opts.show === 'phone'
+          ? 'Showing the QR code in your browser ("Phones & devices").'
+          : `Opening the assistant in your browser: ${baseUrl}`,
+      );
       return;
     }
   }
   console.log('Open this link to sign in (it works once, within 60 seconds):');
   console.log(`  ${url}`);
-  console.log(out.dim('Then the page stays signed in for 30 days of use. To sign in again later: llm open'));
+  console.log(
+    out.dim('Then the page stays signed in for 30 days of use. To sign in again later: llm open'),
+  );
 }

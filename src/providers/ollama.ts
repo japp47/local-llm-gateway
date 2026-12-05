@@ -1,4 +1,8 @@
-import { classifyFetchFailure, classifyHttpFailure, classifyStreamFailure } from './ollama-errors.js';
+import {
+  classifyFetchFailure,
+  classifyHttpFailure,
+  classifyStreamFailure,
+} from './ollama-errors.js';
 import type { ChatEvent, ChatRequest, LLMProvider } from './types.js';
 
 interface ChunkJson {

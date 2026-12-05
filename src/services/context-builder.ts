@@ -32,9 +32,7 @@ export function buildContext(i: BuildContextInput): BuiltContext {
   const cost = (m: ChatMessage) => i.counter.count(m.content) + PER_MESSAGE_OVERHEAD;
   const budget = i.maxContextTokens - i.reserveOutputTokens;
 
-  const system: ChatMessage[] = i.systemPrompt
-    ? [{ role: 'system', content: i.systemPrompt }]
-    : [];
+  const system: ChatMessage[] = i.systemPrompt ? [{ role: 'system', content: i.systemPrompt }] : [];
   const fixed = [...system, i.userMessage].reduce((n, m) => n + cost(m), 0);
   if (fixed > budget) throw new ContextTooLargeError(fixed, budget);
 

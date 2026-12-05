@@ -1,6 +1,6 @@
 {
   "name": "local-llm-gateway",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A private AI assistant on your own computer: a gateway in front of Ollama, with the `llm` terminal app.",
   "keywords": [
     "ollama",
@@ -53,7 +53,10 @@
     "pack:smoke": "bash scripts/pack-smoke.sh",
     "clean": "node -e \"for (const d of ['dist', 'cli/dist']) require('fs').rmSync(d, { recursive: true, force: true })\"",
     "build:web": "vite build --config web/vite.config.ts",
-    "dev:web": "vite --config web/vite.config.ts"
+    "dev:web": "vite --config web/vite.config.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "screenshot": "node scripts/screenshot.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -78,6 +81,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "ajv": "^8.20.0",
     "drizzle-kit": "^0.31.11",
+    "prettier": "3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.15",

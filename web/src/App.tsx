@@ -9,7 +9,9 @@ import type { Conversation, ConversationWithMessages, Me } from './types';
 type Phase = 'loading' | 'signedOut' | 'ready';
 
 const asProblem = (err: unknown): Problem =>
-  err instanceof ApiError ? { message: err.message, hint: err.hint } : { message: 'Something went wrong.', hint: String(err) };
+  err instanceof ApiError
+    ? { message: err.message, hint: err.hint }
+    : { message: 'Something went wrong.', hint: String(err) };
 
 export function App() {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -65,8 +67,14 @@ export function App() {
         setShowDevices(true);
       }
       loadList().catch((err) => setProblem(asProblem(err)));
-      api.defaultModel().then((m) => setDefaultModel(m.id), (err) => setProblem(asProblem(err)));
-      api.models().then((m) => setModels(m.data.map((x) => x.id)), () => {}); // the banner above already explains failures
+      api.defaultModel().then(
+        (m) => setDefaultModel(m.id),
+        (err) => setProblem(asProblem(err)),
+      );
+      api.models().then(
+        (m) => setModels(m.data.map((x) => x.id)),
+        () => {},
+      ); // the banner above already explains failures
     })();
   }, [loadList]);
 
@@ -109,10 +117,15 @@ export function App() {
     setStreaming({ question: content, answer: '' });
     let sent = true;
     try {
-      await api.send(id, content, { model: model ?? undefined, signal: controller.signal }, {
-        onDelta: (text) => setStreaming((s) => (s ? { ...s, answer: s.answer + text } : s)),
-        onError: (err) => setProblem(asProblem(err)),
-      });
+      await api.send(
+        id,
+        content,
+        { model: model ?? undefined, signal: controller.signal },
+        {
+          onDelta: (text) => setStreaming((s) => (s ? { ...s, answer: s.answer + text } : s)),
+          onError: (err) => setProblem(asProblem(err)),
+        },
+      );
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setProblem(asProblem(err));
@@ -150,7 +163,11 @@ export function App() {
   const backup = async () => {
     try {
       const b = await api.backup();
-      setProblem({ tone: 'info', message: `Saved a backup of ${b.conversations} conversations.`, hint: b.file });
+      setProblem({
+        tone: 'info',
+        message: `Saved a backup of ${b.conversations} conversations.`,
+        hint: b.file,
+      });
     } catch (err) {
       setProblem(asProblem(err)); // server mode explains it uses Postgres tools instead
     }
@@ -163,7 +180,10 @@ export function App() {
       const fork = await api.fork(activeId, messageId);
       await loadList();
       await open(fork.id);
-      setProblem({ tone: 'info', message: 'Branched into a new conversation. The original is unchanged.' });
+      setProblem({
+        tone: 'info',
+        message: 'Branched into a new conversation. The original is unchanged.',
+      });
     } catch (err) {
       setProblem(asProblem(err));
     }
@@ -194,8 +214,13 @@ export function App() {
         {problem && <Banner problem={problem} onClose={() => setProblem(null)} />}
         <h1>Your private assistant</h1>
         <p>On the computer running it, sign in with:</p>
-        <pre className="code"><code>llm open</code></pre>
-        <p>On a phone: scan the QR code from <code>llm phone</code> (or "Phones &amp; devices" on the computer).</p>
+        <pre className="code">
+          <code>llm open</code>
+        </pre>
+        <p>
+          On a phone: scan the QR code from <code>llm phone</code> (or "Phones &amp; devices" on the
+          computer).
+        </p>
         <p className="muted">Your conversations stay on that computer.</p>
       </div>
     );
@@ -203,7 +228,9 @@ export function App() {
 
   return (
     <div className={drawerOpen ? 'layout drawer-open' : 'layout'}>
-      {drawerOpen && <div className="scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
+      {drawerOpen && (
+        <div className="scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+      )}
       {showDevices && (
         <DevicesPanel
           autoPair={autoPair}

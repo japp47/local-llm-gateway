@@ -62,7 +62,7 @@ export async function profileAddCommand(
 ): Promise<void> {
   validateProfileName(name);
   if (opts.local && (opts.apiKey || opts.apiKeyStdin)) {
-    throw new CliError('--local uses the gateway\'s own key, so don\'t pass a key with it.');
+    throw new CliError("--local uses the gateway's own key, so don't pass a key with it.");
   }
 
   // --local saves no key: the CLI reads the single-user gateway's own key each time, so the
@@ -75,9 +75,13 @@ export async function profileAddCommand(
 
   const result = addProfile(name, { apiKey, baseUrl, model: opts.model });
 
-  console.log(`Profile "${name}" added for ${baseUrl}${opts.local ? ', using the single-user gateway\'s own key' : ''}.`);
+  console.log(
+    `Profile "${name}" added for ${baseUrl}${opts.local ? ", using the single-user gateway's own key" : ''}.`,
+  );
   if (opts.local && readLocalCredentials(localCredentialsPath()).kind !== 'found') {
-    console.log(out.dim(`No single-user gateway key yet: start the assistant once (${startHint()}).`));
+    console.log(
+      out.dim(`No single-user gateway key yet: start the assistant once (${startHint()}).`),
+    );
   }
   if (result.migrated) {
     console.log(
@@ -87,7 +91,9 @@ export async function profileAddCommand(
   if (result.active === name) {
     console.log(`Active profile: ${name}`);
   } else {
-    console.log(out.dim(`Active profile is still "${result.active}". Switch with: llm profile use ${name}`));
+    console.log(
+      out.dim(`Active profile is still "${result.active}". Switch with: llm profile use ${name}`),
+    );
   }
 }
 
@@ -101,15 +107,15 @@ export function profileListCommand(): void {
   const profiles = listProfiles();
 
   if (profiles.length === 0) {
-    console.log(out.dim(
-      'No profiles yet. Create one with: llm profile add personal',
-    ));
+    console.log(out.dim('No profiles yet. Create one with: llm profile add personal'));
     return;
   }
 
   for (const p of profiles) {
     const marker = p.active ? '*' : ' ';
-    const key = p.profile.apiKey ? maskKey(p.profile.apiKey) : "(the single-user gateway's own key)";
+    const key = p.profile.apiKey
+      ? maskKey(p.profile.apiKey)
+      : "(the single-user gateway's own key)";
     console.log(`${marker} ${p.name}  ${p.profile.baseUrl}  ${key}`);
   }
 }
@@ -118,9 +124,15 @@ export function profileCurrentCommand(): void {
   const config = loadConfig();
 
   console.log(`profile  ${config.currentProfile ?? '(none)'}`);
-  console.log(`baseUrl  ${config.baseUrl}${config.overrides?.includes('baseUrl') ? out.dim('  (from LLM_BASE_URL)') : ''}`);
-  console.log(`apiKey   ${maskKey(config.apiKey)}${config.overrides?.includes('apiKey') ? out.dim('  (from LLM_API_KEY)') : ''}`);
-  console.log(`model    ${config.model ?? '(server default)'}${config.overrides?.includes('model') ? out.dim('  (from LLM_MODEL)') : ''}`);
+  console.log(
+    `baseUrl  ${config.baseUrl}${config.overrides?.includes('baseUrl') ? out.dim('  (from LLM_BASE_URL)') : ''}`,
+  );
+  console.log(
+    `apiKey   ${maskKey(config.apiKey)}${config.overrides?.includes('apiKey') ? out.dim('  (from LLM_API_KEY)') : ''}`,
+  );
+  console.log(
+    `model    ${config.model ?? '(server default)'}${config.overrides?.includes('model') ? out.dim('  (from LLM_MODEL)') : ''}`,
+  );
   console.log(out.dim(`file     ${configPath()}`));
 
   if (config.keyWithheldFor) {
@@ -139,7 +151,9 @@ export function profileRemoveCommand(name: string, opts: { force?: boolean } = {
   console.log(`Profile "${name}" removed.`);
   if (wasActive && remaining.length > 0) {
     console.log(
-      out.dim(`No profile is active now. Choose one with: llm profile use <name>  (${remaining.join(', ')})`),
+      out.dim(
+        `No profile is active now. Choose one with: llm profile use <name>  (${remaining.join(', ')})`,
+      ),
     );
   }
 }

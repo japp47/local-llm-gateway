@@ -19,7 +19,8 @@ export function gatewayDataDir(
 ): string {
   if (env.DATA_DIR) return env.DATA_DIR;
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'llm-gateway');
-  if (platform === 'win32') return join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'llm-gateway');
+  if (platform === 'win32')
+    return join(env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), 'llm-gateway');
   return join(env.XDG_DATA_HOME ?? join(home, '.local', 'share'), 'llm-gateway');
 }
 
@@ -67,7 +68,10 @@ export function readLocalCredentials(path: string): LocalCredentialsResult {
   }
   if (process.platform !== 'win32') {
     if (typeof process.getuid === 'function' && uid !== process.getuid()) {
-      return { kind: 'ignored', reason: `${path} belongs to another user, so its key was not used.` };
+      return {
+        kind: 'ignored',
+        reason: `${path} belongs to another user, so its key was not used.`,
+      };
     }
     if (mode & 0o077) {
       return {

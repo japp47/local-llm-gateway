@@ -34,6 +34,9 @@ npm install --global --silent --prefix "$WORK/prefix" "$WORK/$TARBALL"
 LLM="$WORK/prefix/bin/llm"
 for cmd in llm llm-gateway local-llm-gateway; do [ -x "$WORK/prefix/bin/$cmd" ] || fail "command $cmd installed"; done
 ok "llm, llm-gateway and local-llm-gateway are on the path"
+PKG_VERSION=$(node -p "require('./package.json').version")
+[ "$("$LLM" --version)" = "$PKG_VERSION" ] || fail "llm --version prints the package version ($PKG_VERSION)"
+ok "llm --version -> $PKG_VERSION"
 # `npx local-llm-gateway` runs the command named after the package: it must be the server.
 [ "$(readlink "$WORK/prefix/bin/local-llm-gateway")" = "$(readlink "$WORK/prefix/bin/llm-gateway")" ] || fail "local-llm-gateway starts the assistant"
 ok "local-llm-gateway (what npx runs) starts the assistant"

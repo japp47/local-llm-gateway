@@ -16,6 +16,7 @@ export const doctorRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { de
       defaultModel: deps.config.models.defaultModel,
       contextTokens: deps.config.MODEL_CONTEXT_TOKENS,
       storage: deps.storage,
+      ollamaUrl: deps.config.OLLAMA_URL,
     }),
   }));
 };

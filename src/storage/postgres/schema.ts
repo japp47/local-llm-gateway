@@ -92,11 +92,20 @@ export const generations = pgTable(
     totalMs: integer('total_ms'),
     status: text('status').notNull(), // complete | partial | error
     errorCode: text('error_code'),
+    // The privacy receipt (docs/specs/privacy-receipt.md); null on rows from before it.
+    location: text('location'), // this_computer | your_network | internet
+    endpointHost: text('endpoint_host'),
+    modelDigest: text('model_digest'),
+    sentMessages: integer('sent_messages'),
+    droppedMessages: integer('dropped_messages'),
+    clientKind: text('client_kind'), // key | session
+    clientName: text('client_name'), // key label or device name, as it was then
     createdAt: ts('created_at').notNull().defaultNow(),
   },
   (t) => [
     index('generations_user_created_idx').on(t.userId, t.createdAt),
     index('generations_request_idx').on(t.requestId),
+    index('generations_message_idx').on(t.messageId), // receipts for a transcript page
   ],
 );
 // Browser sign-in (web chat). Only hashes are stored, like API keys.

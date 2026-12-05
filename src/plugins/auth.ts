@@ -46,6 +46,7 @@ export function makeAuthHook(auth: AuthService, web: WebSessionService, hosts: W
           via: 'session',
           sessionId: session.sessionId,
           sessionFrom: session.createdFrom,
+          clientName: session.deviceName,
         };
         return;
       }

@@ -12,6 +12,7 @@ import type { Deps } from '../app.js';
 import { decodeListCursor, encodeListCursor } from '../lib/cursor.js';
 import { AppError } from '../lib/errors.js';
 import { sseFrame, writeChunk } from '../lib/sse.js';
+import { receiptFromGeneration, type ReceiptJson } from '../services/receipt.js';
 import type { Conversation, Message } from '../storage/index.js';
 
 const toConversation = (c: Conversation) => ({
@@ -25,7 +26,7 @@ const toConversation = (c: Conversation) => ({
   updatedAt: c.updatedAt,
 });
 
-const toMessage = (m: Message) => ({
+const toMessage = (m: Message, receipt: ReceiptJson | null = null) => ({
   id: m.id,
   seq: m.seq,
   role: m.role,
@@ -33,6 +34,7 @@ const toMessage = (m: Message) => ({
   status: m.status,
   model: m.model,
   createdAt: m.createdAt,
+  receipt,
 });
 
 export const conversationRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app, { deps }) => {
@@ -99,9 +101,14 @@ export const conversationRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app
       repos.messages.countAll(conv.id),
     ]);
     const last = page.rows[page.rows.length - 1];
+    const answers = page.rows.filter((m) => m.role === 'assistant').map((m) => m.id);
+    const savedOn = config.mode === 'single' ? 'this_computer' : 'server';
+    const receipts = new Map(
+      (await repos.generations.forMessages(userId(req), answers)).map((g) => [g.messageId, receiptFromGeneration(g, savedOn)]),
+    );
     return {
       ...toConversation(conv),
-      messages: page.rows.map(toMessage),
+      messages: page.rows.map((m) => toMessage(m, receipts.get(m.id) ?? null)),
       messageCount, // total in the conversation, not just this page
       nextAfter: page.hasMore && last ? last.seq : null, // pass as ?after= to get the next page
     };
@@ -144,6 +151,7 @@ export const conversationRoutes: FastifyPluginAsync<{ deps: Deps }> = async (app
           model: body.model,
           temperature: body.temperature,
           requestId: req.id,
+          client: { kind: req.auth!.via === 'session' ? 'session' : 'key', name: req.auth!.clientName ?? null },
           signal: ac.signal,
           log: req.log,
         },

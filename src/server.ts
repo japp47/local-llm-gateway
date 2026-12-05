@@ -46,6 +46,7 @@ try {
     defaultModel: config.models.defaultModel,
     contextTokens: config.MODEL_CONTEXT_TOKENS,
     storage: deps.storage,
+    ollamaUrl: config.OLLAMA_URL,
   });
   for (const c of checks) {
     const later = c.id === 'ollama' && c.status === 'fail' ? ' The gateway keeps running and will use it once it starts.' : '';

@@ -32,6 +32,17 @@ class FakeOllama {
   private async handle(req: IncomingMessage, res: import('node:http').ServerResponse) {
     let raw = '';
     for await (const c of req) raw += c;
+    if (req.method === 'GET' && req.url === '/api/tags') {
+      // The receipt looks up the model's digest; answer like an Ollama with one local model.
+      res.writeHead(200, { 'content-type': 'application/json' }).end(
+        JSON.stringify({ models: [{ name: 'fake-model:latest', size: 1000, digest: 'sha256:feedface' }] }),
+      );
+      return;
+    }
+    if (req.url === '/api/show') {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ capabilities: ['completion'] }));
+      return;
+    }
     const body = JSON.parse(raw);
     this.requests.push(body);
     res.on('close', () => { if (!res.writableEnded) this.upstreamClosed = true; });
@@ -119,6 +130,13 @@ describe('against a fake Ollama upstream', () => {
     expect(events.filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe('Hi there');
     expect(events.find((e) => e.event === 'meta')!.data).toMatchObject({ promptTokens: 11, completionTokens: 5, usageSource: 'provider' });
     expect(ollama.requests[0]).toMatchObject({ model: 'fake-model', stream: true });
+    // The receipt: Ollama on this computer, and the exact model file from its model list.
+    expect(events.find((e) => e.event === 'meta')!.data.receipt).toMatchObject({
+      where: 'this_computer',
+      host: '127.0.0.1',
+      provider: 'ollama',
+      modelDigest: 'sha256:feedface',
+    });
   });
 
   it('survives SSE frames split across network chunks', async () => {

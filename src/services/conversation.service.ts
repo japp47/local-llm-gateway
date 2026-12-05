@@ -8,6 +8,7 @@ import type { ConversationsStore, GenerationsStore, MessagesStore } from '../sto
 import { buildContext, ContextTooLargeError } from './context-builder.js';
 import type { ModelsService } from './models.service.js';
 import { fromProviderError } from './provider-errors.js';
+import { classifyWhere, receiptFromGeneration, type ReceiptJson } from './receipt.js';
 
 export interface StartInfo {
   requestId: string;
@@ -33,6 +34,8 @@ export type ServerEvent =
       contextUsed: number;
       contextBudget: number;
       droppedMessages: number;
+      /** Where the answer was made, what was sent, who asked: null only if it can't be told. */
+      receipt: ReceiptJson | null;
     }
   | { type: 'done'; assistantMessageId: string | null; status: 'complete' | 'partial' | 'error' };
 
@@ -49,6 +52,8 @@ export interface SendParams {
   model?: string;
   temperature?: number;
   requestId: string;
+  /** Who asked, for the privacy receipt: an API key (its label) or a browser session (its device). */
+  client: { kind: 'key' | 'session'; name: string | null };
   signal: AbortSignal;
   log: { warn(obj: object, msg: string): void };
 }
@@ -63,6 +68,8 @@ export interface ConversationServiceDeps {
   conversations: ConversationsStore;
   messages: MessagesStore;
   generations: GenerationsStore;
+  /** Where conversations are stored, for receipts: SQLite on this computer, or a server's Postgres. */
+  savedOn: 'this_computer' | 'server';
   /** Called after each complete answer; used to check how the model fits in memory. */
   onAnswered?: (model: string) => void;
 }
@@ -79,6 +86,11 @@ export class ConversationService {
 
     const model = p.model ?? conv.defaultModel;
     await this.d.models.check(model);
+    // Where the message will be answered. The provider's only outbound connection is
+    // OLLAMA_URL; a cloud model there forwards to ollama.com (and check() refuses it unless
+    // CLOUD_MODELS=allow).
+    const described = await this.d.models.describe(model);
+    const place = classifyWhere(config.OLLAMA_URL, { name: model, remoteHost: described.remoteHost });
 
     // One in-flight generation per conversation (lease survives crashes by expiring).
     if (!(await this.d.conversations.acquireLease(conv.id, config.LEASE_SECONDS))) {
@@ -194,7 +206,7 @@ export class ConversationService {
       const completionTokens = usage?.completionTokens ?? this.d.counter.count(text);
       const totalMs = Math.round(performance.now() - requestStart);
 
-      await this.d.generations.add({
+      const generation = await this.d.generations.add({
         requestId: p.requestId,
         userId: p.userId,
         conversationId: conv.id,
@@ -210,6 +222,13 @@ export class ConversationService {
         totalMs,
         status,
         errorCode,
+        location: place.where,
+        endpointHost: place.host,
+        modelDigest: described.digest ?? null,
+        sentMessages: ctx.messages.filter((m) => m.role !== 'system').length,
+        droppedMessages: ctx.droppedMessages,
+        clientKind: p.client.kind,
+        clientName: p.client.name,
       });
       await this.d.conversations.touch(
         conv.id,
@@ -234,6 +253,7 @@ export class ConversationService {
         contextUsed: ctx.promptTokensEstimate,
         contextBudget: ctx.budget,
         droppedMessages: ctx.droppedMessages,
+        receipt: receiptFromGeneration(generation, this.d.savedOn),
       });
       await sink.event({ type: 'done', assistantMessageId: assistantMsg?.id ?? null, status });
       if (status === 'complete') this.d.onAnswered?.(model);

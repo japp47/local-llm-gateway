@@ -24,7 +24,8 @@ jobs for a specific user.
 
 ## Three ingredients only we combine
 1. **Proof of privacy, not a promise.** Every answer carries a privacy receipt ("answered
-   on this computer, model X, 0 internet requests"); the owner can open a log of who asked
+   on this computer, model X, not sent over the internet"; never "0 internet requests",
+   which we can't prove: see `docs/specs/privacy-receipt.md`); the owner can open a log of who asked
    what about which client file. Evidence for clients, and later for the DPDP Act (most
    business duties from 13 May 2027). Partly built: `meta` reports the provider per answer,
    every request is recorded per user and key; roadmap 2.6 "Trust & Privacy Center".

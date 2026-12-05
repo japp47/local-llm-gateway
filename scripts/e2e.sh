@@ -112,7 +112,10 @@ shared_features() {
   check "events: start delta... meta done" has "$(sse_events)" '^start delta.* meta done$'
   check "done.status complete" is "$(sse_data done | jq -r .status)" complete
   check "meta: provider ollama, contextBudget > 0" is "$(sse_data meta | jq -r '.provider + " " + (.contextBudget > 0 | tostring)')" "ollama true"
+  check "receipt: answered on this computer, the real model file, 1 message sent" \
+    is "$(sse_data meta | jq -r '.receipt | "\(.where) \(.host) \(.modelDigest | test("^(sha256:)?[0-9a-f]{64}$")) \(.sentMessages)"')" "this_computer 127.0.0.1 true 1"
   chat "$CONV" "And now say goodbye in two words"
+  check "receipt: second question sends 3 messages, nothing else" is "$(sse_data meta | jq -r .receipt.sentMessages)" 3
   api GET "/v1/conversations/$CONV"
   check "transcript: 4 messages user/assistant/user/assistant" is "$(j '[.messages[].role] | join(",")')" "user,assistant,user,assistant"
   check "seq strictly increasing" jqe '[.messages[].seq] as $s | $s == ($s | sort) and ($s | unique | length) == 4'
@@ -266,6 +269,7 @@ bold "[$MODE] llm doctor"
 out=$(llm doctor); code=$?; echo "$out" | sed 's/^/    /'
 check "doctor: all good, exit 0" bash -c "[ $code -eq 0 ] && grep -q 'All good' <<<\"\$1\"" _ "$out"
 check "doctor: gateway's own checks included (model, database)" has "$out" "The database (SQLite) is up to date"
+check "doctor: privacy check says where messages are answered" has "$out" "Messages are answered on this computer"
 out=$(LLM_BASE_URL=http://localhost:9 node cli/dist/index.js doctor 2>&1); code=$?
 cmd "LLM_BASE_URL=http://localhost:9 llm doctor"
 check "doctor with the gateway down: exit 1, says how to start it" bash -c "[ $code -eq 1 ] && grep -qE '(llm|npm) start' <<<\"\$1\"" _ "$out"

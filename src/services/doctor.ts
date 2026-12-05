@@ -6,6 +6,10 @@ import { ProviderError } from '../providers/types.js';
 import { fitWarnings } from './model-fit.js';
 import { gb, normalizeName } from './model-picker.js';
 import type { ModelsService } from './models.service.js';
+import { classifyHost } from './receipt.js';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
 
@@ -81,6 +85,52 @@ export async function fitCheck(ollama: OllamaInfo, model: string, expectedContex
   }
 }
 
+/**
+ * Ollama's own cloud switch (docs.ollama.com/faq): `"disable_ollama_cloud": true` in
+ * ~/.ollama/server.json. Best effort: only meaningful when Ollama runs here as this user, and
+ * OLLAMA_NO_CLOUD set on the Ollama process can't be seen from here.
+ */
+export function readOllamaCloudSwitch(path = join(homedir(), '.ollama', 'server.json')): boolean | undefined {
+  try {
+    const json = JSON.parse(readFileSync(path, 'utf8')) as { disable_ollama_cloud?: unknown };
+    return json.disable_ollama_cloud === true ? true : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where messages are answered, and whether anything could leave: the facts behind receipts. */
+export async function privacyCheck(d: {
+  models: ModelsService;
+  ollamaUrl: string;
+  cloudSwitchedOff?: () => boolean | undefined;
+}): Promise<Check> {
+  const id = 'privacy';
+  const host = new URL(d.ollamaUrl).hostname.replace(/^\[|\]$/g, '');
+  const where = classifyHost(host);
+  if (where === 'internet') {
+    return {
+      id,
+      status: 'warn',
+      message: `Ollama is at ${host}, on the internet: messages leave this network.`,
+      hint: 'Point OLLAMA_URL at Ollama on this computer or your own network.',
+    };
+  }
+  if (d.models.allowsCloud) {
+    return {
+      id,
+      status: 'warn',
+      message: "Cloud models are allowed (CLOUD_MODELS=allow): answers from them are sent to Ollama's servers (ollama.com).",
+      hint: 'To keep every message on your own computers, remove CLOUD_MODELS=allow and restart the assistant.',
+    };
+  }
+  const parts = [where === 'this_computer' ? 'Messages are answered on this computer.' : `Messages are answered by Ollama on ${host}, a computer on your network.`];
+  const cloud = await d.models.cloudModels().catch(() => []);
+  if (cloud.length > 0) parts.push(`${cloud.length} cloud model${cloud.length > 1 ? 's' : ''} in Ollama (${cloud.join(', ')}) ${cloud.length > 1 ? 'are' : 'is'} blocked.`);
+  if (where === 'this_computer' && (d.cloudSwitchedOff ?? readOllamaCloudSwitch)()) parts.push("Ollama's own cloud features are switched off too.");
+  return { id, status: 'ok', message: parts.join(' ') };
+}
+
 export async function databaseCheck(
   storage: { ping(): Promise<boolean>; migrationStatus(): Promise<{ applied: number; available: number }> },
   mode: 'single' | 'server',
@@ -127,6 +177,8 @@ export async function gatewayChecks(d: {
   defaultModel: string | undefined;
   contextTokens: number;
   storage: Parameters<typeof databaseCheck>[0];
+  ollamaUrl: string;
+  cloudSwitchedOff?: () => boolean | undefined;
 }): Promise<Check[]> {
   const checks: Check[] = [await ollamaCheck(d.ollama)];
   if (checks[0]!.status === 'ok') {
@@ -135,6 +187,7 @@ export async function gatewayChecks(d: {
     const name = d.defaultModel ?? (model.status === 'ok' ? (await d.models.getDefault().catch(() => null))?.id : undefined);
     const fit = name ? await fitCheck(d.ollama, name, d.contextTokens) : null;
     if (fit) checks.push(fit);
+    checks.push(await privacyCheck(d));
   }
   checks.push(await databaseCheck(d.storage, d.mode));
   return checks;

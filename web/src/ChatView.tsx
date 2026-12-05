@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Markdown } from './markdown';
+import { ReceiptLine } from './ReceiptLine';
 import type { ConversationWithMessages, Message } from './types';
 
 /** The question just sent and the answer arriving for it. */
@@ -26,12 +27,25 @@ interface Props {
   onDelete(): void;
 }
 
-function Bubble({ role, text, note, onBranch }: { role: Message['role']; text: string; note?: string; onBranch?(): void }) {
+function Bubble({
+  role,
+  text,
+  note,
+  receipt,
+  onBranch,
+}: {
+  role: Message['role'];
+  text: string;
+  note?: string;
+  receipt?: Message['receipt'];
+  onBranch?(): void;
+}) {
   return (
     <div className={`msg ${role}`}>
       <div className="who">{role === 'user' ? 'You' : 'Assistant'}</div>
       <div className="body">{role === 'assistant' ? <Markdown text={text} /> : <p className="plain">{text}</p>}</div>
       {note && <div className="note">{note}</div>}
+      {receipt && <ReceiptLine receipt={receipt} />}
       {onBranch && (
         <button type="button" className="ghost branch" onClick={onBranch} title="Start a new conversation from this point; this one stays unchanged">
           Branch from here
@@ -117,7 +131,7 @@ export function ChatView({ detail, defaultModel, models, model, onModelChange, o
       <div className="messages" aria-live="polite">
         {!detail && !streaming && (
           <div className="welcome muted">
-            <p>Ask anything. It runs on this computer; nothing leaves it.</p>
+            <p>Ask anything. Under each answer you'll see where it was made.</p>
           </div>
         )}
         {detail?.messages.map((m) => (
@@ -126,6 +140,7 @@ export function ChatView({ detail, defaultModel, models, model, onModelChange, o
             role={m.role}
             text={m.content}
             note={m.status === 'partial' ? 'This answer was cut off.' : m.status === 'error' ? 'This answer failed.' : undefined}
+            receipt={m.receipt}
             onBranch={busy ? undefined : () => onBranch(m.id)}
           />
         ))}

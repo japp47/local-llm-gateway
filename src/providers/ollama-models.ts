@@ -16,6 +16,10 @@ export interface InstalledModel {
   /** From Ollama `/api/show`, e.g. ["completion", "tools"]. Missing on older Ollama. */
   capabilities?: string[];
   arch?: ModelArchitecture;
+  /** The exact model file, e.g. "sha256:a80c4f17...". */
+  digest?: string;
+  /** Set for Ollama cloud models (they run on this host, e.g. https://ollama.com:443). */
+  remoteHost?: string;
 }
 
 export interface LoadedModel {
@@ -26,7 +30,7 @@ export interface LoadedModel {
 }
 
 interface TagsJson {
-  models?: Array<{ name: string; size: number; digest?: string }>;
+  models?: Array<{ name: string; size: number; digest?: string; remote_host?: string; remote_model?: string }>;
 }
 interface ShowJson {
   capabilities?: string[];
@@ -79,7 +83,13 @@ export class OllamaModels {
           meta = await this.show(m.name);
           if (meta.capabilities) this.shown.set(key, meta); // don't cache a failed lookup
         }
-        return { name: m.name, sizeBytes: m.size, ...meta };
+        return {
+          name: m.name,
+          sizeBytes: m.size,
+          ...meta,
+          ...(m.digest ? { digest: m.digest } : {}),
+          ...(m.remote_host ? { remoteHost: m.remote_host } : {}),
+        };
       }),
     );
   }

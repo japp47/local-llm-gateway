@@ -21,6 +21,7 @@ export interface WebAuthContext {
   userId: string;
   sessionId: string;
   createdFrom: SessionOrigin;
+  deviceName: string | null;
 }
 
 export type RedeemResult =
@@ -79,7 +80,7 @@ export class WebSessionService {
     if (now.getTime() - s.lastSeenAt.getTime() >= TOUCH_EVERY_MS) {
       await this.store.touchSession(s.id, now, new Date(now.getTime() + SESSION_IDLE_MS));
     }
-    return { userId: s.userId, sessionId: s.id, createdFrom: s.createdFrom };
+    return { userId: s.userId, sessionId: s.id, createdFrom: s.createdFrom, deviceName: s.deviceName };
   }
 
   signOut(rawToken: string): Promise<boolean> {

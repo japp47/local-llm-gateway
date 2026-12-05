@@ -105,6 +105,29 @@ export const ConversationPage = named(
   }),
   'ConversationPage',
 );
+export const Receipt = named(
+  z.strictObject({
+    where: z
+      .enum(['this_computer', 'your_network', 'internet'])
+      .describe('`this_computer`: the computer running the assistant; `your_network`: another computer on the local network or tailnet; `internet`: e.g. an Ollama cloud model'),
+    host: z.string().describe('Where the message was sent: the address of Ollama, or the cloud host'),
+    provider: z.string(),
+    model: z.string(),
+    modelDigest: z.string().nullable().describe('The exact model file (Ollama digest), when known'),
+    sentMessages: z.number().int().describe('Messages of this conversation sent, the question included'),
+    droppedMessages: z.number().int().describe('Older messages left out to fit the context'),
+    from: z.strictObject({
+      kind: z.enum(['key', 'session']).describe('An API key, or a signed-in browser or phone'),
+      name: z.string().nullable().describe("The key's label or the device's name, as it was then"),
+    }),
+    savedOn: z.enum(['this_computer', 'server']).describe('Where the conversation is stored'),
+    requestId: z.string(),
+    createdAt: timestamp,
+  }),
+  'Receipt',
+  'Privacy receipt: where the answer was made, what was sent there, who asked. Only facts the gateway checks itself.',
+);
+
 export const Message = named(
   z.strictObject({
     id: z.uuid(),
@@ -114,6 +137,7 @@ export const Message = named(
     status: z.enum(['complete', 'partial', 'error']).describe('`partial`: the answer was cut off'),
     model: z.string().nullable(),
     createdAt: timestamp,
+    receipt: Receipt.nullable().describe('Assistant answers: their privacy receipt (null before receipts existed, and for other messages)'),
   }),
   'Message',
 );
@@ -262,6 +286,7 @@ export const MetaEvent = named(
     contextUsed: z.number().int(),
     contextBudget: z.number().int(),
     droppedMessages: z.number().int().describe('Older messages left out to fit the context'),
+    receipt: Receipt.nullable(),
   }),
   'MetaEvent',
   'Token counts and timings, sent after the answer',

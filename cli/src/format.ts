@@ -1,4 +1,4 @@
-import type { Message, StreamMeta } from './api.js';
+import type { Message, Receipt, StreamMeta } from './api.js';
 
 export function makeColors(on: boolean) {
   const wrap = (open: number, close: number) => (s: string) => (on ? `\x1b[${open}m${s}\x1b[${close}m` : s);
@@ -72,4 +72,15 @@ export function formatMessage(m: Message, index: number, c: Colors): string {
     .map((l, i) => (i === 0 ? l : '     ' + l))
     .join('\n');
   return `${c.dim(String(index).padStart(3))}  ${label}${tag}  ${body}`;
+}
+/**
+ * The privacy receipt in one line, after an answer. `local`: this CLI talks to a gateway on
+ * this computer, so "this computer" means the same machine.
+ */
+export function formatReceiptLine(r: Receipt, local: boolean, c: Colors): string {
+  const box = r.savedOn === 'server' ? "the assistant's server" : local ? 'this computer' : "the assistant's computer";
+  const sent = `${r.sentMessages} message${r.sentMessages === 1 ? '' : 's'} sent`;
+  if (r.where === 'internet') return c.yellow(`⚠ sent to ${r.host} over the internet · ${r.model} · ${sent}`);
+  const where = r.where === 'this_computer' ? `on ${box}, not sent over the internet` : `on ${r.host} (your network)`;
+  return c.dim(`🔒 ${where} · ${r.model} · ${sent}`);
 }

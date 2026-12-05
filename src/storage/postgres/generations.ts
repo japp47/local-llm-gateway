@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import type { GenerationsStore } from '../ports.js';
 import type { Generation, ModelStatsRow, NewGeneration, RecentGeneration } from '../types.js';
@@ -87,5 +87,13 @@ export class PgGenerationsStore implements GenerationsStore {
       .from(generations)
       .where(eq(generations.userId, userId))
       .orderBy(asc(generations.createdAt));
+  }
+
+  async forMessages(userId: string, messageIds: string[]): Promise<Generation[]> {
+    if (messageIds.length === 0) return [];
+    return this.db
+      .select()
+      .from(generations)
+      .where(and(eq(generations.userId, userId), inArray(generations.messageId, messageIds)));
   }
 }

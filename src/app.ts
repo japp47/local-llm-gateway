@@ -188,6 +188,7 @@ export async function buildApp(opts: BuildOptions = {}) {
     conversations: repos.conversations,
     messages: repos.messages,
     generations: repos.generations,
+    savedOn: config.mode === 'single' ? 'this_computer' : 'server',
   });
   const deps: Deps = { config, storage, limiter, metrics, provider, ollama, auth, webSessions, webHosts, conversations, models, repos };
 

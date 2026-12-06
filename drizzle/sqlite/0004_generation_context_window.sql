@@ -1,0 +1,1 @@
+ALTER TABLE `generations` ADD `context_window` integer;

@@ -4,8 +4,8 @@
 import type { InstalledModel, LoadedModel } from '../providers/ollama-models.js';
 import { ProviderError } from '../providers/types.js';
 import { fitWarnings } from './model-fit.js';
-import { gb, normalizeName } from './model-picker.js';
-import type { ModelsService } from './models.service.js';
+import { gb, normalizeName, type PickResult } from './model-picker.js';
+import { contextSizeHint, sizeIsTheCause, type ModelsService } from './models.service.js';
 import { classifyHost } from './receipt.js';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -45,6 +45,7 @@ export async function modelCheck(
   models: ModelsService,
   ollama: OllamaInfo,
   defaultModel: string | undefined,
+  contextTokens: number,
 ): Promise<Check> {
   const id = 'model';
   try {
@@ -79,16 +80,44 @@ export async function modelCheck(
           hint: `Run: ollama pull ${pick.suggestion}`,
         };
       case 'none_fit':
-        return {
-          id,
-          status: 'fail',
-          message: `The downloaded models need more memory than this computer can spare (${pick.smallest.model} needs about ${gb(pick.smallest.needBytes)} of ${gb(pick.budgetBytes)} GB).`,
-          hint: `Download a smaller one: ollama pull ${pick.suggestion}`,
-        };
+        return noModelFits(models, pick, contextTokens);
     }
   } catch (err) {
     return fromError(id, err);
   }
+}
+
+/**
+ * No downloaded model fits. When the smallest one would fit with a smaller MODEL_CONTEXT_TOKENS,
+ * the size is the cause: say so and name a size that fits, instead of suggesting a download.
+ */
+async function noModelFits(
+  models: ModelsService,
+  pick: Extract<PickResult, { kind: 'none_fit' }>,
+  contextTokens: number,
+): Promise<Check> {
+  const need = `${pick.smallest.model} needs about ${gb(pick.smallest.needBytes)} of ${gb(pick.budgetBytes)} GB`;
+  const fit = await models.memoryFit(pick.smallest.model);
+  if (sizeIsTheCause(fit)) {
+    return {
+      id: 'model',
+      status: 'fail',
+      message: `With MODEL_CONTEXT_TOKENS=${contextTokens}, the downloaded models need more memory than this computer can spare (${need}).`,
+      hint: contextSizeHint(fit.fitsTokens),
+    };
+  }
+  return {
+    id: 'model',
+    status: 'fail',
+    message: `The downloaded models need more memory than this computer can spare (${need}).`,
+    hint: `Download a smaller one: ollama pull ${pick.suggestion}`,
+  };
+}
+
+/** Claims the size only when Ollama reported it (older versions don't), since it was checked. */
+function fitOkMessage(model: string, loadedContext: number | undefined): string {
+  if (!loadedContext) return `${model} is loaded and fully on the GPU.`;
+  return `${model} is loaded and fully on the GPU, with room for ${loadedContext} tokens of conversation, as the gateway asked.`;
 }
 
 /** Only says something once the model has been loaded (after a first answer). */
@@ -103,9 +132,35 @@ export async function fitCheck(
     );
     const warnings = fitWarnings(loaded, expectedContext);
     if (!loaded) return null;
-    if (warnings.length === 0)
-      return { id: 'fit', status: 'ok', message: `${model} is loaded and fully on the GPU.` };
-    return { id: 'fit', status: 'warn', message: warnings.join(' ') };
+    if (warnings.length > 0) return { id: 'fit', status: 'warn', message: warnings.join(' ') };
+    return { id: 'fit', status: 'ok', message: fitOkMessage(model, loaded.contextLength) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Warns when MODEL_CONTEXT_TOKENS makes the model need more memory than this computer can
+ * spare. Never refuses and never shrinks the size (the owner's choice wins); says nothing when
+ * it fits, so a healthy doctor output is unchanged. Skipped when Ollama runs on another
+ * computer, because this one can't see that machine's memory.
+ */
+export async function contextCheck(
+  models: ModelsService,
+  model: string,
+  contextTokens: number,
+  ollamaUrl: string,
+): Promise<Check | null> {
+  if (classifyHost(new URL(ollamaUrl).hostname) !== 'this_computer') return null;
+  try {
+    const fit = await models.memoryFit(model);
+    if (!fit || fit.needBytes <= fit.budgetBytes) return null;
+    return {
+      id: 'context',
+      status: 'warn',
+      message: `With MODEL_CONTEXT_TOKENS=${contextTokens}, ${model} needs about ${gb(fit.needBytes)} GB, more than the ${gb(fit.budgetBytes)} GB this computer can spare. Answers may be slow, or the model may not load.`,
+      hint: contextSizeHint(fit.fitsTokens),
+    };
   } catch {
     return null;
   }
@@ -228,13 +283,15 @@ export async function gatewayChecks(d: {
 }): Promise<Check[]> {
   const checks: Check[] = [await ollamaCheck(d.ollama)];
   if (checks[0]!.status === 'ok') {
-    const model = await modelCheck(d.models, d.ollama, d.defaultModel);
+    const model = await modelCheck(d.models, d.ollama, d.defaultModel, d.contextTokens);
     checks.push(model);
     const name =
       d.defaultModel ??
       (model.status === 'ok' ? (await d.models.getDefault().catch(() => null))?.id : undefined);
     const fit = name ? await fitCheck(d.ollama, name, d.contextTokens) : null;
     if (fit) checks.push(fit);
+    const context = name ? await contextCheck(d.models, name, d.contextTokens, d.ollamaUrl) : null;
+    if (context) checks.push(context);
     checks.push(await privacyCheck(d));
   }
   checks.push(await databaseCheck(d.storage, d.mode));

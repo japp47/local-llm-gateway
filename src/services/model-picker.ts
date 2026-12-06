@@ -42,6 +42,10 @@ export const PREFERRED_MODELS = [
 export const MEMORY_BUDGET_SHARE = 0.5;
 const OVERHEAD_BYTES = 256 * 1024 ** 2; // compute buffers; measured ~60 MB, kept generous
 const BYTES_PER_KV_VALUE = 2; // Ollama's default KV cache type is f16
+/** Sizes suggested to the user are whole multiples of this, so they read as round numbers. */
+export const CONTEXT_STEP_TOKENS = 1024;
+/** Below this, a chat forgets too fast to be useful: suggest a smaller model instead. */
+export const MIN_USEFUL_CONTEXT_TOKENS = 2048;
 const GiB = 1024 ** 3;
 
 /** "llama3.2" and "llama3.2:latest" are the same model to Ollama. */
@@ -64,6 +68,18 @@ export const estimateNeedBytes = (m: InstalledModel, contextTokens: number) =>
 
 export const memoryBudgetBytes = (totalMemoryBytes: number) =>
   Math.floor(totalMemoryBytes * MEMORY_BUDGET_SHARE);
+
+/**
+ * The largest context size, in whole steps, whose memory estimate stays within the budget;
+ * 0 if even an empty context doesn't fit. The cache grows linearly with tokens, so one step's
+ * cost divides what is left after the model file and overhead.
+ */
+export function contextThatFits(model: InstalledModel, budgetBytes: number): number {
+  const spareBytes = budgetBytes - estimateNeedBytes(model, 0);
+  const stepBytes = kvCacheBytes(model, CONTEXT_STEP_TOKENS);
+  if (spareBytes <= 0 || stepBytes <= 0) return 0;
+  return Math.floor(spareBytes / stepBytes) * CONTEXT_STEP_TOKENS;
+}
 
 /** What to download when nothing suitable is installed. */
 export function suggestModel(totalMemoryBytes: number): string {

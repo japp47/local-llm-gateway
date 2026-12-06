@@ -10,6 +10,8 @@ docs/openapi.json
 drizzle/
 package-lock.json
 cli/package-lock.json
+test/fixtures/ollama-native/
+spikes/native-chat-api/*.json
 
 # Prose: kept as written (Prettier would re-align tables and lists)
 *.md

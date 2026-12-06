@@ -7,6 +7,7 @@ import {
   ProviderError,
   type ChatEvent,
   type ChatMessage,
+  type ChatRequest,
   type LLMProvider,
 } from '../providers/types.js';
 import type { ConversationsStore, GenerationsStore, MessagesStore } from '../storage/index.js';
@@ -39,6 +40,8 @@ export type ServerEvent =
       contextUsed: number;
       contextBudget: number;
       droppedMessages: number;
+      /** The context size asked of the provider, in tokens (Ollama's num_ctx). */
+      contextWindow: number;
       /** Where the answer was made, what was sent, who asked: null only if it can't be told. */
       receipt: ReceiptJson | null;
     }
@@ -118,13 +121,16 @@ export class ConversationService {
         .filter((m) => m.status !== 'error' && (m.role === 'user' || m.role === 'assistant'))
         .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
 
+      // One number for both: the gateway fits the conversation into it, and Ollama loads the
+      // model with it. If they differed, Ollama would silently cut the start of the prompt.
+      const contextWindow = config.MODEL_CONTEXT_TOKENS;
       let ctx;
       try {
         ctx = buildContext({
           systemPrompt: conv.systemPrompt,
           history: historyMessages,
           userMessage: { role: 'user', content: p.content },
-          maxContextTokens: config.MODEL_CONTEXT_TOKENS,
+          maxContextTokens: contextWindow,
           reserveOutputTokens: config.RESERVE_OUTPUT_TOKENS,
           counter: this.d.counter,
         });
@@ -144,7 +150,16 @@ export class ConversationService {
       // Ollama's headers (sent once the model is loaded), so a stopped Ollama or a missing
       // model becomes a clean HTTP error with nothing saved, and a retry starts fresh.
       const started = performance.now();
-      const stream = await this.open(model, ctx.messages, p, upstream.signal);
+      const stream = await this.open(
+        {
+          model,
+          messages: ctx.messages,
+          contextWindow,
+          temperature: p.temperature,
+          signal: upstream.signal,
+        },
+        p,
+      );
 
       const userMsg = await this.d.messages.add({
         conversationId: conv.id,
@@ -240,6 +255,7 @@ export class ConversationService {
         droppedMessages: ctx.droppedMessages,
         clientKind: p.client.kind,
         clientName: p.client.name,
+        contextWindow,
       });
       await this.d.conversations.touch(conv.id, p.content.replace(/\s+/g, ' ').trim().slice(0, 60));
 
@@ -261,6 +277,7 @@ export class ConversationService {
         contextUsed: ctx.promptTokensEstimate,
         contextBudget: ctx.budget,
         droppedMessages: ctx.droppedMessages,
+        contextWindow,
         receipt: receiptFromGeneration(generation, this.d.savedOn),
       });
       await sink.event({ type: 'done', assistantMessageId: assistantMsg?.id ?? null, status });
@@ -273,14 +290,9 @@ export class ConversationService {
     }
   }
 
-  private async open(
-    model: string,
-    messages: ChatMessage[],
-    p: SendParams,
-    signal: AbortSignal,
-  ): Promise<AsyncIterable<ChatEvent>> {
+  private async open(request: ChatRequest, p: SendParams): Promise<AsyncIterable<ChatEvent>> {
     try {
-      return await this.d.provider.chat({ model, messages, temperature: p.temperature, signal });
+      return await this.d.provider.chat(request);
     } catch (err) {
       if (p.signal.aborted) throw new AppError(504, 'cancelled', 'request cancelled or timed out');
       if (!(err instanceof ProviderError)) throw err;

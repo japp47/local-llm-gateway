@@ -132,6 +132,19 @@ llm profile add home                    # `llm` from the Quick start; paste the 
 The mode is chosen only by configuration: `DATABASE_URL` set means server mode, otherwise
 single-user mode. Back up a server with Postgres tools (`llm backup` shows the command).
 
+## Known limits
+
+- **How much of a chat the model keeps in mind** is `MODEL_CONTEXT_TOKENS` (default 4096
+  tokens). The assistant sends that size to Ollama with every answer, so the model is loaded
+  with exactly the room the assistant plans for; older messages that don't fit are left out,
+  and the receipt says how many. `llm doctor` warns when a size needs more memory than your
+  computer can spare, and names one that fits.
+- **Sharing a model with other apps:** if another app (the Ollama app, `ollama run`,
+  Open WebUI, or this assistant's own OpenAI-compatible `/v1/chat/completions`, which passes
+  requests to Ollama unchanged) uses the same model with a different size, Ollama reloads it
+  when you switch back. The next answer starts later; about 1.3 s for `llama3.2:3b` on a MacBook Air M4,
+  longer for bigger models.
+
 ## For developers
 
 - API: `http://localhost:3000/openapi.json` (OpenAPI 3.1). Errors are

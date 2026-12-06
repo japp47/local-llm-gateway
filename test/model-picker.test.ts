@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { InstalledModel } from '../src/providers/ollama-models.js';
 import {
+  contextThatFits,
   estimateNeedBytes,
   kvCacheBytes,
+  memoryBudgetBytes,
   pickModel,
   suggestModel,
 } from '../src/services/model-picker.js';
@@ -155,5 +157,33 @@ describe('pickModel', () => {
       'gemma4:12b',
       'gemma4:12b',
     ]);
+  });
+});
+
+describe('contextThatFits', () => {
+  const cases: Array<{ name: string; model: InstalledModel; ramGiB: number; expected: number }> = [
+    { name: 'llama3.2:3b on 16 GB', model: llama3b, ramGiB: 16, expected: 54_272 },
+    { name: 'llama3.2:3b on 8 GB', model: llama3b, ramGiB: 8, expected: 17_408 },
+    {
+      name: 'unknown shape uses the quarter-size rule',
+      model: qwen4b,
+      ramGiB: 16,
+      expected: 37_888,
+    },
+    { name: 'a model too large for any size', model: bigCustom, ramGiB: 16, expected: 0 },
+  ];
+
+  it.each(cases)('$name: $expected tokens', ({ model, ramGiB, expected }) => {
+    expect(contextThatFits(model, memoryBudgetBytes(ramGiB * GiB))).toBe(expected);
+  });
+
+  it('is the largest whole step whose estimate still fits the budget', () => {
+    const budget = memoryBudgetBytes(16 * GiB);
+
+    const fits = contextThatFits(llama3b, budget);
+
+    expect(fits % 1024).toBe(0);
+    expect(estimateNeedBytes(llama3b, fits)).toBeLessThanOrEqual(budget);
+    expect(estimateNeedBytes(llama3b, fits + 1024)).toBeGreaterThan(budget);
   });
 });

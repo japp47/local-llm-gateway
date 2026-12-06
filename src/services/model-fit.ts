@@ -15,9 +15,12 @@ export function fitWarnings(loaded: LoadedModel | undefined, expectedContext: nu
     );
   }
   if (loaded.contextLength && loaded.contextLength !== expectedContext) {
-    // Ollama picks its own context size by GPU memory; the OpenAI-compatible API can't set it.
+    // The gateway sends its size (num_ctx) with every answer, and Ollama 0.35 reports exactly
+    // that number in /api/ps (spike S6), also with OLLAMA_NUM_PARALLEL=2 (per-slot size; the
+    // memory doubles instead). A difference means another app loaded the model with its own
+    // size since, or Ollama limited it.
     out.push(
-      `Ollama gave ${loaded.name} a ${loaded.contextLength}-token context, but the gateway plans for ${expectedContext} (MODEL_CONTEXT_TOKENS). Memory use won't match the estimate.`,
+      `${loaded.name} is loaded with room for ${loaded.contextLength} tokens of conversation, but the gateway asked for ${expectedContext} (MODEL_CONTEXT_TOKENS). Another app may have loaded it with a different size, or Ollama limited it.`,
     );
   }
   return out;

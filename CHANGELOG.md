@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 (2026-12-06)
+
+- **The memory-size setting now reaches Ollama.** The assistant talks to Ollama's own chat
+  API and sends `MODEL_CONTEXT_TOKENS` with every answer, so Ollama loads the model with
+  the same room the assistant fits the conversation into. Before, Ollama picked its own size,
+  and a larger setting could be cut short without a word.
+- The `meta` event has `contextWindow`: the size the answer was asked with. It is saved with
+  each answer. One new database migration: single-user mode applies it on start; server mode
+  needs `npm run db:migrate` before starting the new version.
+- `llm doctor` says "loaded with room for N tokens of conversation, as the gateway asked",
+  or names both sizes when another app loaded the model differently. It warns when the size
+  needs more memory than the computer can spare, and names a size that fits.
+- On Ollama versions before 0.40.14, answers sent without a `temperature` now use the model's
+  own sampling settings (Ollama's OpenAI-compatible API used to replace them), so they may
+  read a little differently for the same question.
+- An answer that ends without Ollama's final line, or with an error line, is saved as
+  partial and reported as "The model stopped unexpectedly", never as complete.
+- For contributors: `npm run prompt-set` runs a fixed set of prompts against real Ollama and
+  compares speed, memory and context numbers between two runs.
+
 ## 0.4.1 (2026-12-05)
 
 - Fixed: `llm --version` printed `0.1.0` whatever was installed. It now prints the installed

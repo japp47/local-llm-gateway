@@ -2,7 +2,17 @@ import { AppError } from '../lib/errors.js';
 import { modelNotInstalled } from '../providers/ollama-errors.js';
 import type { InstalledModel } from '../providers/ollama-models.js';
 import { ProviderError } from '../providers/types.js';
-import { canChat, gb, normalizeName, pickModel, type PickResult } from './model-picker.js';
+import {
+  canChat,
+  contextThatFits,
+  estimateNeedBytes,
+  gb,
+  memoryBudgetBytes,
+  MIN_USEFUL_CONTEXT_TOKENS,
+  normalizeName,
+  pickModel,
+  type PickResult,
+} from './model-picker.js';
 import { fromProviderError } from './provider-errors.js';
 import { isCloudModel } from './receipt.js';
 
@@ -14,6 +24,24 @@ export interface ModelInfo {
 export interface ModelSource {
   installed(): Promise<InstalledModel[]>;
 }
+
+/** How one model fits this computer's memory at the configured context size. */
+export interface MemoryFit {
+  needBytes: number;
+  budgetBytes: number;
+  /** The largest context size that fits the budget; 0 if none. */
+  fitsTokens: number;
+}
+
+/** What to do when MODEL_CONTEXT_TOKENS is too big: a smaller size if a useful one fits, else a smaller model. */
+export function contextSizeHint(fitsTokens: number): string {
+  if (fitsTokens < MIN_USEFUL_CONTEXT_TOKENS) return 'Choose a smaller model (see: llm models).';
+  return `Set MODEL_CONTEXT_TOKENS to ${fitsTokens} or less, or choose a smaller model (see: llm models).`;
+}
+
+/** True when a smaller MODEL_CONTEXT_TOKENS alone would make the model fit. */
+export const sizeIsTheCause = (fit: MemoryFit | undefined): fit is MemoryFit =>
+  fit !== undefined && fit.fitsTokens >= MIN_USEFUL_CONTEXT_TOKENS;
 
 export interface ModelsOptions {
   /** ALLOWED_MODELS. Unset: whatever chat models Ollama has installed. */
@@ -110,6 +138,22 @@ export class ModelsService {
     return this.o.allowCloud ?? false;
   }
 
+  /**
+   * Memory estimate for one installed model at MODEL_CONTEXT_TOKENS, for the doctor's
+   * `context` check. Here because this service already knows the machine's memory and the size.
+   */
+  async memoryFit(model: string): Promise<MemoryFit | undefined> {
+    if (!this.o.source) return undefined;
+    const found = await this.find(model);
+    if (!found) return undefined;
+    const budgetBytes = memoryBudgetBytes(this.o.totalMemoryBytes);
+    return {
+      needBytes: estimateNeedBytes(found, this.o.contextTokens),
+      budgetBytes,
+      fitsTokens: contextThatFits(found, budgetBytes),
+    };
+  }
+
   /** How the default is chosen right now. For the startup log and diagnostics. */
   async describePick(): Promise<PickResult> {
     return pickModel({
@@ -128,10 +172,20 @@ export class ModelsService {
         hint: `Run: ollama pull ${pick.suggestion}`,
       });
     }
+    const fit = await this.memoryFit(pick.smallest.model);
+    const need = `${pick.smallest.model} needs about ${gb(pick.smallest.needBytes)} GB; the limit is ${gb(pick.budgetBytes)} GB`;
+    if (sizeIsTheCause(fit)) {
+      throw new AppError(
+        503,
+        'no_model_fits',
+        `With MODEL_CONTEXT_TOKENS=${this.o.contextTokens}, the downloaded models need more memory than this machine can spare (${need}).`,
+        { hint: contextSizeHint(fit.fitsTokens) },
+      );
+    }
     throw new AppError(
       503,
       'no_model_fits',
-      `The downloaded models need more memory than this machine can spare (${pick.smallest.model} needs about ${gb(pick.smallest.needBytes)} GB; the limit is ${gb(pick.budgetBytes)} GB).`,
+      `The downloaded models need more memory than this machine can spare (${need}).`,
       { hint: `Download a smaller one: ollama pull ${pick.suggestion}` },
     );
   }

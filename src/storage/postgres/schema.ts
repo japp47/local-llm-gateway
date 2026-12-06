@@ -105,6 +105,8 @@ export const generations = pgTable(
     droppedMessages: integer('dropped_messages'),
     clientKind: text('client_kind'), // key | session
     clientName: text('client_name'), // key label or device name, as it was then
+    // Context size the gateway asked Ollama for (num_ctx); null on rows from before it was sent.
+    contextWindow: integer('context_window'),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
   (t) => [

@@ -8,6 +8,11 @@ export interface ChatMessage {
 export interface ChatRequest {
   model: string;
   messages: ChatMessage[];
+  /**
+   * The context size, in tokens, to load the model with. The gateway fits the conversation into
+   * this many tokens, so the provider must use the same number or it silently cuts the prompt.
+   */
+  contextWindow: number;
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;

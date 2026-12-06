@@ -176,6 +176,52 @@ describe('storage contract', () => {
     expect(gens[0]!.conversationId).toBeNull();
   });
 
+  it('stores the asked context size, or null when unknown, the same on every backend', async () => {
+    const a = await t.addUser('a@example.com');
+    const conv = await newConv(a.userId);
+    const { generations, messages } = t.deps.repos;
+    const answer = await messages.add({
+      conversationId: conv.id,
+      role: 'assistant',
+      content: 'hi',
+      status: 'complete',
+    });
+    const row = (contextWindow: number | null, messageId: string | null) =>
+      generations.add({
+        requestId: `req_${contextWindow}`,
+        userId: a.userId,
+        conversationId: conv.id,
+        messageId,
+        provider: 'ollama',
+        model: 'fake-model',
+        promptTokens: null,
+        completionTokens: null,
+        estPromptTokens: null,
+        queueWaitMs: null,
+        ttftMs: null,
+        generationMs: null,
+        totalMs: null,
+        status: 'complete',
+        errorCode: null,
+        location: null,
+        endpointHost: null,
+        modelDigest: null,
+        sentMessages: null,
+        droppedMessages: null,
+        clientKind: null,
+        clientName: null,
+        contextWindow,
+      });
+
+    await row(null, null);
+    await row(8192, answer.id);
+
+    const listed = await generations.listByUser(a.userId);
+    expect(listed.map((g) => g.contextWindow).sort()).toEqual([8192, null]);
+    const [forAnswer] = await generations.forMessages(a.userId, [answer.id]);
+    expect(forAnswer!.contextWindow).toBe(8192);
+  });
+
   it('a lease has one holder at a time, is released explicitly, and expires on its own', async () => {
     const a = await t.addUser('a@example.com');
     const { conversations } = t.deps.repos;

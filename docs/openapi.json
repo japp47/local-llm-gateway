@@ -2807,6 +2807,12 @@
             "maximum": 9007199254740991,
             "description": "Older messages left out to fit the context"
           },
+          "contextWindow": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Context size the model was asked to load with, in tokens (MODEL_CONTEXT_TOKENS)"
+          },
           "receipt": {
             "anyOf": [
               {
@@ -2832,6 +2838,7 @@
           "contextUsed",
           "contextBudget",
           "droppedMessages",
+          "contextWindow",
           "receipt"
         ],
         "additionalProperties": false

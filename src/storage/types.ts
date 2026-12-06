@@ -103,6 +103,8 @@ export interface Generation {
   droppedMessages: number | null;
   clientKind: string | null;
   clientName: string | null;
+  /** Context size asked of the provider, in tokens; null on rows from before it was stored. */
+  contextWindow: number | null;
   createdAt: Date;
 }
 

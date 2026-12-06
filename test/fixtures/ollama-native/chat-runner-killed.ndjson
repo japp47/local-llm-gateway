@@ -1,0 +1,22 @@
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.260233Z","message":{"role":"assistant","content":"Here"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.285638Z","message":{"role":"assistant","content":" is"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.307676Z","message":{"role":"assistant","content":" the"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.329648Z","message":{"role":"assistant","content":" count"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.351962Z","message":{"role":"assistant","content":" from"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.373781Z","message":{"role":"assistant","content":" "},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.395492Z","message":{"role":"assistant","content":"1"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.417334Z","message":{"role":"assistant","content":" to"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.439061Z","message":{"role":"assistant","content":" "},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.460724Z","message":{"role":"assistant","content":"400"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.482562Z","message":{"role":"assistant","content":":\n\n"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.504271Z","message":{"role":"assistant","content":"1"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.526144Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.54795Z","message":{"role":"assistant","content":"2"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.570137Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.59256Z","message":{"role":"assistant","content":"3"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.614751Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.636722Z","message":{"role":"assistant","content":"4"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.658688Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.681111Z","message":{"role":"assistant","content":"5"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:15:06.703666Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"error":"an error was encountered while running the model: unexpected EOF"}

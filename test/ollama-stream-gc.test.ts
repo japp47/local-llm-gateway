@@ -11,20 +11,22 @@ import { OllamaProvider } from '../src/providers/ollama.js';
 setFlagsFromString('--expose_gc');
 const gc = runInNewContext('gc') as () => void;
 
-const delta = (t: string) =>
-  `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`;
+const delta = (text: string): string =>
+  JSON.stringify({ message: { role: 'assistant', content: text }, done: false }) + '\n';
+const FINAL_LINE =
+  JSON.stringify({ message: { role: 'assistant', content: '' }, done: true }) + '\n';
 
 describe('OllamaProvider keeps the response alive while streaming', () => {
   let server: Server;
   let url: string;
   beforeAll(async () => {
     server = createServer(async (_req, res) => {
-      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.writeHead(200, { 'content-type': 'application/x-ndjson' });
       for (let i = 0; i < 10; i++) {
         res.write(delta(`w${i} `));
         await new Promise((r) => setTimeout(r, 3));
       }
-      res.end('data: [DONE]\n\n');
+      res.end(FINAL_LINE);
     });
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -37,6 +39,7 @@ describe('OllamaProvider keeps the response alive while streaming', () => {
       const stream = await provider.chat({
         model: 'm',
         messages: [{ role: 'user', content: 'hi' }],
+        contextWindow: 4096,
       });
       await new Promise((r) => setTimeout(r, 1));
       gc();

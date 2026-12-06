@@ -54,7 +54,9 @@ async function expectSeedSurvived(storage: Storage, ids: { conv: string }) {
     ['user', 'old question'],
     ['assistant', 'old answer'],
   ]);
-  expect(await storage.generations.listByUser(user!.id)).toHaveLength(1);
+  const generations = await storage.generations.listByUser(user!.id);
+  expect(generations).toHaveLength(1);
+  expect(generations[0]!.contextWindow).toBeNull(); // asked size unknown before it was stored
 
   // Features added after the oldest migration work on old rows.
   const fork = await storage.conversations.fork({

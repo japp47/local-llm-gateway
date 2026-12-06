@@ -20,6 +20,8 @@ Root (gateway):
   together) / `npm run db:migrate` (Postgres)
 - `npm run key:create -- you@example.com [label]` prints a raw API key once
 - `npm run openapi` regenerates `docs/openapi.json` (the contract test fails if it is stale)
+- `npm run prompt-set -- --context 4096 --out a.json` runs the fixed prompt set against real
+  Ollama (throwaway gateway from `dist/`); `npm run prompt-set -- compare a.json b.json`.
 - npm package (`docs/specs/npm-package.md`): the root package ships the gateway AND `llm`
   (`bin`: `llm`, `llm-gateway`; `files` allow-list; `prepack` builds both). `llm start` runs
   the gateway next to the CLI (`cli/src/gateway-files.ts`); `llm restore <file>` runs
@@ -63,37 +65,49 @@ tested in `test/skills/`). New features: `/feature <idea>` runs the team in `.cl
   must fit 50% of total RAM; curated `PREFERRED_MODELS`, else largest that fits).
   `plugins/` holds auth and metrics, `lib/` holds sse, semaphore, hash, tokens, cursor.
 - Providers: `src/providers/types.ts` defines `LLMProvider { name; chat(req) }`.
-  `chat` returns `Promise<AsyncIterable<delta | usage | done>>`: it resolves once the
+  `OllamaProvider` uses Ollama's native `/api/chat` (NDJSON) and sends `options.num_ctx` =
+  `ChatRequest.contextWindow` on every request; the legacy `/v1/chat/completions` route still
+  forwards to Ollama's OpenAI-compatible API unchanged. `chat` returns `Promise<AsyncIterable<delta | usage | done>>`: it resolves once the
   provider accepted the request (Ollama's headers come after the model loads) and rejects
   with a `ProviderError` whose `code` is `ollama_unavailable | model_not_installed |
   model_too_large | model_stopped | provider_error`. All classification and wording live in
   `providers/ollama-errors.ts`; `services/provider-errors.ts` maps codes to HTTP statuses.
+  An answer is finished only after Ollama's final line (`done: true`); a stream that ends
+  without it, or sends an `{"error"}` line, is `model_stopped` (saved `partial`); an unreadable
+  line is `provider_error`. Logged details never contain the line text.
   `providers/ollama-models.ts` reads `/api/tags`, `/api/show`, `/api/ps`. Only
   `OllamaProvider` exists. Tests use `FakeProvider` (`test/helpers.ts`; `script.refuse`
   makes it reject at open).
 - Generation flow (`services/conversation.service.ts`): auth -> per-key rate limit
   (Redis, keyed by key id) -> model check -> conversation lease (one running answer per
   conversation, expires after `LEASE_SECONDS`) -> context builder (token budget, drops
-  oldest) -> Semaphore admission control -> open provider stream -> save user message,
+  oldest; one `contextWindow` = `MODEL_CONTEXT_TOKENS` is the builder's limit, Ollama's
+  `num_ctx`, `generations.context_window` and `meta.contextWindow`) -> Semaphore admission control -> open provider stream -> save user message,
   reply 200 -> stream -> persist. A refusal at open is a plain HTTP error and saves
   nothing. The assistant message is saved after. If the connection drops after some
   text, it is saved with status `partial`. One `generations` row per started request
   records provider, model, TTFT (from opening, so it includes model load), queue wait,
   tokens, status. After the first complete answer per model, `/api/ps` is checked once
-  and a warning is logged if the model spilled to the CPU or Ollama's context differs.
+  and a warning is logged if the model spilled to the CPU or was loaded with another size
+  than asked (another app loaded it, or Ollama limited it).
 - Health checks (`services/doctor.ts`): Ollama, model and memory fit, database reachable
   and fully migrated (`Storage.migrationStatus`). Startup (`server.ts`) logs them and warns
   (never exits); `GET /v1/doctor` returns them for `llm doctor`, which adds CLI-side
   checks (config, gateway up and its mode, key) and works with the gateway down.
+  `fit` says "as the gateway asked" when `/api/ps` reports the asked size; `context` warns
+  (never refuses, never shrinks) when `MODEL_CONTEXT_TOKENS` makes the model need more than
+  the memory budget, naming a size that fits (`contextThatFits` in `model-picker.ts`);
+  skipped when Ollama is on another computer.
 - Backup (`services/backup.ts`, single-user only): `POST /v1/backup` writes a checked
   SQLite online backup to `DATA_DIR/backups/` (0600); `llm backup` calls it. Restore runs
   with the gateway stopped (`npm run restore -- <file>`, takes the instance lock) and
   moves the replaced database aside, never deletes it. Server mode: pg_dump/pg_restore.
 - SSE contract: `start` -> `delta`* -> `meta` -> `done`, or `error`. `meta` carries
-  provider, model, token counts, timings, `contextUsed`, `contextBudget`, `droppedMessages`.
+  provider, model, token counts, timings, `contextUsed`, `contextBudget`, `droppedMessages`,
+  `contextWindow`.
 - Data: `users`, `api_keys` (SHA-256 hash only, `revokedAt`; revoked keys get 401),
   `conversations` (lease, parent/fork links), `messages` (`seq`, status
-  complete|partial|error), `generations`.
+  complete|partial|error), `generations` (`context_window`: the size asked, null on older rows).
 - API under `/v1`: `me`, `models`, `model`, `stats`, `doctor`, `backup`, `conversations` (CRUD, messages,
   `POST /:id/forks`), transcript paging `GET /conversations/:id?after=&limit=` returning
   `messageCount` and `nextAfter`. The conversation list pages with an opaque cursor
@@ -198,7 +212,8 @@ Phases:
   waiting for the wedge: npm package (done, 0.1.x), web chat page (done, 0.2.0), phone
   access v1 (done, 0.3.0; real-phone/Tailscale check pending), privacy receipt (done,
   0.4.0, `docs/specs/privacy-receipt.md`). Next (2026-12-05, in order): F0 release-ready
-  (publish 0.4.0, short README, repo files), F1 `native-chat-api`, F2 `session-recovery`,
+  (publish 0.4.0, short README, repo files), F1 `native-chat-api` (built 2026-12-06,
+  `docs/specs/native-chat-api/`), F2 `session-recovery`,
   F3 `receipts-for-every-app`, F4 `privacy-center`; F5 `mcp-server` after F3. 1a single-user engine: SQLite (better-sqlite3, decided by spike) and in-process rate
   limiting instead of Postgres/Redis, zero-config first run, model auto-picked by RAM,
   `llm doctor` diagnostics, tested `llm backup`/`llm restore`, OpenAPI from zod schemas,
@@ -226,8 +241,8 @@ first; whether cloud providers are supported at all; where 2b sits relative to P
 ## Known limitations today
 
 - Ollama only; in server mode, one global `ALLOWED_MODELS` list.
-- The gateway can't set Ollama's context size (the OpenAI-compatible API has no `num_ctx`);
-  it only warns on a mismatch. Fix planned with personas (Phase 2, native `/api/chat`).
+- Another app loading the same model with another size makes Ollama reload it (~1.3 s for
+  llama3.2:3b), including the gateway's own legacy `/v1/chat/completions` passthrough.
 - A cold first answer starts ~2 s later than before: the reply waits for Ollama to load
   the model, so failures are clean errors instead of a broken stream.
 - A server crash mid-answer loses the in-flight text (the user message is kept).

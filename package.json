@@ -1,6 +1,6 @@
 {
   "name": "local-llm-gateway",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "A private AI assistant on your own computer: a gateway in front of Ollama, with the `llm` terminal app.",
   "keywords": [
     "ollama",
@@ -56,7 +56,8 @@
     "dev:web": "vite --config web/vite.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "prompt-set": "tsx scripts/prompt-set/run.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

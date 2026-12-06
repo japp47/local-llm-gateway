@@ -152,6 +152,79 @@ describe('GET /v1/doctor', () => {
     expect(body.checks.find((c) => c.id === 'fit')!.message).toContain('50% on the GPU');
   });
 
+  it('a model loaded with the asked size says so', async () => {
+    const loaded = [{ name: 'llama3.2:3b', sizeBytes: 100, vramBytes: 100, contextLength: 4096 }];
+
+    const { body } = await doctor(fakeOllama([llama], loaded).info);
+
+    expect(body.checks.find((c) => c.id === 'fit')).toEqual({
+      id: 'fit',
+      status: 'ok',
+      message:
+        'llama3.2:3b is loaded and fully on the GPU, with room for 4096 tokens of conversation, as the gateway asked.',
+    });
+  });
+
+  it('a model loaded with another size is a warning that names both sizes', async () => {
+    const loaded = [{ name: 'llama3.2:3b', sizeBytes: 100, vramBytes: 100, contextLength: 2048 }];
+
+    const { body } = await doctor(fakeOllama([llama], loaded).info);
+
+    const fit = body.checks.find((c) => c.id === 'fit')!;
+    expect(fit.status).toBe('warn');
+    expect(fit.message).toContain('room for 2048 tokens');
+    expect(fit.message).toContain('asked for 4096');
+  });
+
+  it("an older Ollama that doesn't report the size: no claim about it", async () => {
+    const loaded = [{ name: 'llama3.2:3b', sizeBytes: 100, vramBytes: 100 }];
+
+    const { body } = await doctor(fakeOllama([llama], loaded).info);
+
+    expect(body.checks.find((c) => c.id === 'fit')).toMatchObject({
+      status: 'ok',
+      message: 'llama3.2:3b is loaded and fully on the GPU.',
+    });
+  });
+
+  it('warns when the asked size makes the model too big for memory, naming a size that fits', async () => {
+    const { body } = await doctor(fakeOllama().info, {
+      DEFAULT_MODEL: 'llama3.2:3b',
+      MODEL_CONTEXT_TOKENS: '131072',
+    });
+
+    const context = body.checks.find((c) => c.id === 'context')!;
+    expect(context.status).toBe('warn');
+    expect(context.message).toContain('MODEL_CONTEXT_TOKENS=131072');
+    expect(context.hint).toContain('54272');
+  });
+
+  it('without DEFAULT_MODEL: blames the asked size, not the model, when a smaller size would fit', async () => {
+    const { body } = await doctor(fakeOllama().info, { MODEL_CONTEXT_TOKENS: '131072' });
+
+    expect(body.checks.find((c) => c.id === 'model')).toMatchObject({
+      status: 'fail',
+      message: expect.stringContaining('MODEL_CONTEXT_TOKENS=131072'),
+      hint: 'Set MODEL_CONTEXT_TOKENS to 54272 or less, or choose a smaller model (see: llm models).',
+    });
+  });
+
+  it('has no context check when the asked size fits (the default)', async () => {
+    const { body } = await doctor(fakeOllama().info, { DEFAULT_MODEL: 'llama3.2:3b' });
+
+    expect(body.checks.map((c) => c.id)).not.toContain('context');
+  });
+
+  it("has no context check when Ollama runs on another computer (its memory can't be seen)", async () => {
+    const { body } = await doctor(fakeOllama().info, {
+      DEFAULT_MODEL: 'llama3.2:3b',
+      MODEL_CONTEXT_TOKENS: '131072',
+      OLLAMA_URL: 'http://192.168.1.20:11434',
+    });
+
+    expect(body.checks.map((c) => c.id)).not.toContain('context');
+  });
+
   it('needs an API key', async () => {
     const { app } = await doctor(fakeOllama().info);
     expect((await app.inject({ method: 'GET', url: '/v1/doctor' })).statusCode).toBe(401);

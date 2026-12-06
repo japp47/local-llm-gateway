@@ -1,0 +1,90 @@
+{
+  "ollamaVersion": "0.35.1",
+  "s4": {
+    "question": "S4: are /api/chat headers sent only after the model is loaded?",
+    "status": 200,
+    "contentType": "application/x-ndjson",
+    "headersMs": 1918,
+    "firstLineMs": 1919,
+    "loadDurationMs": 1833
+  },
+  "s6s1": {
+    "question": "S6: what does /api/ps report? S1: does a different num_ctx reload the model?",
+    "loadedAfterAsking4096": {
+      "contextLength": 4096,
+      "size": 2548417166
+    },
+    "switchTo8192": {
+      "loadDurationMs": 1339,
+      "ps": {
+        "contextLength": 8192,
+        "size": 3026850938
+      }
+    },
+    "repeat8192": {
+      "loadDurationMs": 7
+    },
+    "openAiWithNoSizeAfter8192": {
+      "headersMs": 1259,
+      "ps": {
+        "contextLength": 4096,
+        "size": 2548417166
+      }
+    },
+    "backTo4096": {
+      "loadDurationMs": 5,
+      "ps": {
+        "contextLength": 4096,
+        "size": 2548417166
+      }
+    }
+  },
+  "s5": {
+    "question": "S5: on a warm second turn, does prompt_eval_count cover the whole prompt?",
+    "firstTurnPromptEvalCount": 31,
+    "secondTurnNativePromptEvalCount": 54,
+    "secondTurnOpenAiPromptTokens": 54
+  },
+  "s2": {
+    "question": "S2: where does a thinking model put its reasoning, today vs native?",
+    "openAi": {
+      "contentHasThinkTag": false,
+      "contentStart": "To find the product of $ 17 \\times 23 $, we can use multiple methods to ensure accuracy and consistency.\n\n---\n\n### Metho",
+      "separateReasoningChars": 3402
+    },
+    "native": {
+      "contentHasThinkTag": false,
+      "contentStart": "To find the product of $17 \\times 23$, we can use the distributive property to simplify the calculation:\n\n$$\n17 \\times 2",
+      "thinkingChars": 2998
+    }
+  },
+  "s3a": {
+    "question": "S3a: what does a missing model look like?",
+    "native": {
+      "status": 404,
+      "body": "{\"error\":\"model 'not-pulled-anywhere:1b' not found\"}"
+    },
+    "openAi": {
+      "status": 404,
+      "body": "{\"error\":{\"message\":\"model 'not-pulled-anywhere:1b' not found\",\"type\":\"not_found_error\",\"param\":null,\"code\":null}}"
+    }
+  },
+  "s6b": {
+    "question": "S6b: with OLLAMA_CONTEXT_LENGTH=2048, does the request's num_ctx win?",
+    "withoutNumCtx": {
+      "contextLength": 2048,
+      "size": 2311438990
+    },
+    "withNumCtx4096": {
+      "contextLength": 4096,
+      "size": 2548417166
+    }
+  },
+  "s3b": {
+    "question": "S3b: what does the native stream do when the runner dies mid-answer?",
+    "killedRunner": true,
+    "linesReceived": 22,
+    "lastLine": "{\"error\":\"an error was encountered while running the model: unexpected EOF\"}",
+    "streamError": null
+  }
+}

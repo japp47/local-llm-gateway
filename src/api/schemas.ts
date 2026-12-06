@@ -349,6 +349,10 @@ export const MetaEvent = named(
     contextUsed: z.number().int(),
     contextBudget: z.number().int(),
     droppedMessages: z.number().int().describe('Older messages left out to fit the context'),
+    contextWindow: z
+      .number()
+      .int()
+      .describe('Context size the model was asked to load with, in tokens (MODEL_CONTEXT_TOKENS)'),
     receipt: Receipt.nullable(),
   }),
   'MetaEvent',

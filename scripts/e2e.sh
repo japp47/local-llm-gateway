@@ -13,6 +13,8 @@ SINGLE_PORT=3990
 SERVER_PORT=3991
 SERVER_DB=postgres://llmgw:llmgw@127.0.0.1:5432/llmgw_test
 REDIS=redis://127.0.0.1:6379
+OLLAMA=${OLLAMA_URL:-http://127.0.0.1:11434}
+CONTEXT=4096 # MODEL_CONTEXT_TOKENS for both modes, whatever .env says
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/llmgw-e2e.XXXXXX")
 RESP="$WORK/resp" HDRS="$WORK/hdrs" SSE="$WORK/sse"
 PASS=0 FAIL=0 FAILS=() GW_PID="" MODE=""
@@ -114,6 +116,11 @@ shared_features() {
   check "meta: provider ollama, contextBudget > 0" is "$(sse_data meta | jq -r '.provider + " " + (.contextBudget > 0 | tostring)')" "ollama true"
   check "receipt: answered on this computer, the real model file, 1 message sent" \
     is "$(sse_data meta | jq -r '.receipt | "\(.where) \(.host) \(.modelDigest | test("^(sha256:)?[0-9a-f]{64}$")) \(.sentMessages)"')" "this_computer 127.0.0.1 true 1"
+  check "meta.contextWindow is the asked size ($CONTEXT)" is "$(sse_data meta | jq -r .contextWindow)" "$CONTEXT"
+  check "meta.usageSource provider (Ollama's real token counts)" is "$(sse_data meta | jq -r .usageSource)" provider
+  cmd "curl $OLLAMA/api/ps"
+  check "Ollama loaded $MODEL with the asked size ($CONTEXT)" \
+    is "$(curl -s -m 5 "$OLLAMA/api/ps" | jq -r ".models[] | select(.name == \"$MODEL\") | .context_length")" "$CONTEXT"
   chat "$CONV" "And now say goodbye in two words"
   check "receipt: second question sends 3 messages, nothing else" is "$(sse_data meta | jq -r .receipt.sentMessages)" 3
   api GET "/v1/conversations/$CONV"
@@ -210,6 +217,8 @@ cli_features() {
   bold "[$MODE] CLI"
   out=$(llm whoami); echo "$out" | sed 's/^/    /'; check "llm whoami -> $EXPECT_EMAIL" has "$out" "$EXPECT_EMAIL"
   cmd "llm doctor --json"; out=$(node cli/dist/index.js doctor --json 2>&1); check "llm doctor --json: ok, database checked" bash -c 'jq -e ".ok and any(.checks[]; .id == \"database\" and .status == \"ok\")" <<<"$1" >/dev/null' _ "$out"
+  check "llm doctor --json: model loaded with the size the gateway asked" bash -c 'jq -e "any(.checks[]; .id == \"fit\" and .status == \"ok\" and (.message | contains(\"as the gateway asked\")))" <<<"$1" >/dev/null' _ "$out"
+  check "log: no context size mismatch warning" bash -c "! grep -q 'but the gateway asked for' '$WORK/gw-$MODE.log'"
   if [ "$MODE" = server ]; then
     out=$(llm backup); check "llm backup in server mode points to pg_dump" has "$out" "pg_dump"
   fi
@@ -238,7 +247,7 @@ BASE=http://localhost:$SINGLE_PORT
 DATA=$WORK/single-data
 export XDG_CONFIG_HOME=$WORK/cli-single DATA_DIR=$DATA LLM_BASE_URL=$BASE
 # Model settings emptied: single-user mode discovers installed models and picks the default.
-SINGLE_ENV=(DATABASE_URL= REDIS_URL= ALLOWED_MODELS= DEFAULT_MODEL= DATA_DIR="$DATA" PORT=$SINGLE_PORT RATE_LIMIT_MAX=1000 LOG_LEVEL=info)
+SINGLE_ENV=(DATABASE_URL= REDIS_URL= ALLOWED_MODELS= DEFAULT_MODEL= DATA_DIR="$DATA" PORT=$SINGLE_PORT RATE_LIMIT_MAX=1000 MODEL_CONTEXT_TOKENS=$CONTEXT LOG_LEVEL=info)
 bold "================ SINGLE-USER MODE (SQLite, no Docker) ================"
 
 bold "[$MODE] First start: data folder, database, local key"
@@ -367,7 +376,7 @@ stop_gw
 MODE=server
 BASE=http://localhost:$SERVER_PORT
 export XDG_CONFIG_HOME=$WORK/cli-server DATA_DIR=$WORK/server-data LLM_BASE_URL=
-SERVER_ENV=(DATABASE_URL=$SERVER_DB REDIS_URL=$REDIS DATA_DIR="$WORK/server-data" PORT=$SERVER_PORT RATE_LIMIT_MAX=1000 LOG_LEVEL=info)
+SERVER_ENV=(DATABASE_URL=$SERVER_DB REDIS_URL=$REDIS DATA_DIR="$WORK/server-data" PORT=$SERVER_PORT RATE_LIMIT_MAX=1000 MODEL_CONTEXT_TOKENS=$CONTEXT LOG_LEVEL=info)
 bold "================ SERVER MODE (Postgres + Redis) ================"
 
 bold "[$MODE] Migrate and create keys"
@@ -420,6 +429,21 @@ KEY=$(newkey d@e2e.test)
 ratelimit_check
 cmd "docker exec redis redis-cli --scan --pattern 'llmgw:*'"
 check "counters live in Redis" test -n "$(docker exec local-llm-gateway-redis-1 redis-cli --scan --pattern 'llmgw:*' | head -1)"
+stop_gw
+
+bold "[$MODE] Ollama's refusals become clean errors (native chat API)"
+NOT_PULLED=not-pulled-e2e:1b
+start_gw "${SERVER_ENV[@]}" ALLOWED_MODELS=$MODEL,$NOT_PULLED DEFAULT_MODEL=$MODEL
+cmd "npm run key:create -- e@e2e.test"; KEY=$(newkey e@e2e.test)
+api POST /v1/conversations "{\"model\":\"$NOT_PULLED\"}"; conv=$(j .id)
+api POST "/v1/conversations/$conv/messages" '{"content":"hi"}'
+check "allowed but not downloaded -> 400 model_not_installed + pull hint" \
+  jqe ".error.code == \"model_not_installed\" and .error.hint == \"Run: ollama pull $NOT_PULLED\""
+stop_gw
+start_gw "${SERVER_ENV[@]}" ALLOWED_MODELS=$MODEL DEFAULT_MODEL=$MODEL OLLAMA_URL=http://127.0.0.1:9
+api POST /v1/conversations '{}'; conv=$(j .id)
+api POST "/v1/conversations/$conv/messages" '{"content":"hi"}'
+check "Ollama not reachable -> 503 ollama_unavailable" bash -c "[ $STATUS -eq 503 ] && jq -e '.error.code == \"ollama_unavailable\"' '$RESP' >/dev/null"
 stop_gw
 
 # =====================================================================

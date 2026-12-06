@@ -1,0 +1,7 @@
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.746393Z","message":{"role":"assistant","content":"Hello"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.771726Z","message":{"role":"assistant","content":" to"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.799755Z","message":{"role":"assistant","content":" you"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.82628Z","message":{"role":"assistant","content":" today"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.84964Z","message":{"role":"assistant","content":" somehow"},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.871473Z","message":{"role":"assistant","content":"."},"done":false}
+{"model":"llama3.2:3b","created_at":"2026-12-06T06:14:08.894283Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","total_duration":2061995125,"load_duration":1833194583,"prompt_eval_count":31,"prompt_eval_cached_count":0,"prompt_eval_duration":76639000,"eval_count":7,"eval_duration":148031000}

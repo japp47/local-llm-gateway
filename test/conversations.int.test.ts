@@ -258,7 +258,11 @@ describe('conversations API', () => {
       });
       expect(full.json().messages[1]).toMatchObject({ content: 'Hello', status: 'partial' });
       const rows = await t.deps.repos.generations.listByUser(a.userId);
-      expect(rows[0]).toMatchObject({ status: 'partial', errorCode: 'internal_error' });
+      expect(rows[0]).toMatchObject({
+        status: 'partial',
+        errorCode: 'internal_error',
+        contextWindow: 4096, // a partial answer was asked with the same size
+      });
     });
   });
 
@@ -276,6 +280,40 @@ describe('conversations API', () => {
       expect(provider.calls[2]!.messages).toHaveLength(3);
       const meta = parseSse(res.payload).find((e) => e.event === 'meta')!.data;
       expect(meta.droppedMessages).toBe(2);
+      expect(meta.contextWindow).toBe(120);
+    });
+
+    it('asks the provider for the context size it plans for (default 4096)', async () => {
+      await setup();
+      const a = await t.addUser('a@example.com');
+      const conv = await create(a.headers);
+
+      await send(a.headers, conv.id, 'hello');
+
+      expect(provider.calls[0]!.contextWindow).toBe(4096);
+    });
+
+    it('reports the asked size in meta and stores it with the answer', async () => {
+      await setup();
+      const a = await t.addUser('a@example.com');
+      const conv = await create(a.headers);
+
+      const res = await send(a.headers, conv.id, 'hello');
+
+      const meta = parseSse(res.payload).find((e) => e.event === 'meta')!.data;
+      expect(meta.contextWindow).toBe(4096);
+      const [row] = await t.deps.repos.generations.listByUser(a.userId);
+      expect(row).toMatchObject({ status: 'complete', contextWindow: 4096 });
+    });
+
+    it('asks the provider for the size set in MODEL_CONTEXT_TOKENS', async () => {
+      await setup({ MODEL_CONTEXT_TOKENS: '8192' });
+      const a = await t.addUser('a@example.com');
+      const conv = await create(a.headers);
+
+      await send(a.headers, conv.id, 'hello');
+
+      expect(provider.calls[0]!.contextWindow).toBe(8192);
     });
 
     it('returns 413 when one message cannot fit at all', async () => {

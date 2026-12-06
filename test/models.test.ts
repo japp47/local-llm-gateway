@@ -4,6 +4,7 @@ import { AppError } from '../src/lib/errors.js';
 import { ollamaUnavailable } from '../src/providers/ollama-errors.js';
 import type { InstalledModel } from '../src/providers/ollama-models.js';
 import { modelRoutes } from '../src/routes/models.js';
+import { estimateNeedBytes } from '../src/services/model-picker.js';
 import { ModelsService, type ModelsOptions } from '../src/services/models.service.js';
 
 const GB = 1e9;
@@ -174,6 +175,55 @@ describe('ModelsService discovering from Ollama (single-user mode)', () => {
       code: 'no_model_installed',
       hint: 'Run: ollama pull qwen3:8b',
     });
+  });
+
+  it('names a size that fits when only MODEL_CONTEXT_TOKENS makes the models too big', async () => {
+    const models = discovered(source([llama]), { contextTokens: 131_072 });
+
+    const err = await rejection(models.getDefault());
+
+    expect(err).toMatchObject({
+      status: 503,
+      code: 'no_model_fits',
+      hint: 'Set MODEL_CONTEXT_TOKENS to 54272 or less, or choose a smaller model (see: llm models).',
+    });
+  });
+
+  it('suggests a smaller download when the model is too big at any size', async () => {
+    const huge: InstalledModel = {
+      name: 'huge:12b',
+      sizeBytes: 12 * GB,
+      capabilities: ['completion'],
+    };
+
+    const err = await rejection(discovered(source([huge])).getDefault());
+
+    expect(err).toMatchObject({
+      status: 503,
+      code: 'no_model_fits',
+      hint: 'Download a smaller one: ollama pull qwen3:8b',
+    });
+  });
+});
+
+describe('ModelsService.memoryFit', () => {
+  it('estimates the memory a known model needs at the asked size, and the size that fits', async () => {
+    const models = discovered(source([llama]), {
+      totalMemoryBytes: 16 * 2 ** 30,
+      contextTokens: 4096,
+    });
+
+    expect(await models.memoryFit('llama3.2:3b')).toEqual({
+      needBytes: estimateNeedBytes(llama, 4096),
+      budgetBytes: 8 * 2 ** 30,
+      fitsTokens: 54_272,
+    });
+  });
+
+  it('knows nothing about a model that is not installed', async () => {
+    const models = discovered(source([llama]));
+
+    expect(await models.memoryFit('qwen3:8b')).toBeUndefined();
   });
 });
 

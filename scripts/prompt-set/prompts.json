@@ -1,0 +1,70 @@
+{
+  "description": "Fixed prompt set for regressions (roadmap 6a). Same prompts every run, temperature 0. Each prompt is one conversation; 'turns' are sent one after another in it. 'cold' unloads the model first, so its first answer includes the model load.",
+  "models": {
+    "chat": "llama3.2:3b",
+    "thinking": "qwen3:1.7b"
+  },
+  "prompts": [
+    {
+      "id": "greeting",
+      "model": "chat",
+      "cold": true,
+      "turns": ["Say hello in five words."]
+    },
+    {
+      "id": "short-fact",
+      "model": "chat",
+      "turns": ["In one sentence, what does a CPU do?"]
+    },
+    {
+      "id": "explain",
+      "model": "chat",
+      "turns": ["Explain in about 150 words how a refrigerator keeps food cold."]
+    },
+    {
+      "id": "list",
+      "model": "chat",
+      "turns": ["List ten tips for a good night's sleep, one line each."]
+    },
+    {
+      "id": "letter",
+      "model": "chat",
+      "turns": ["Write a 300-word letter to a landlord asking them to fix a leaking kitchen tap."]
+    },
+    {
+      "id": "summarize",
+      "model": "chat",
+      "turns": [
+        "Summarize this in three bullet points:\n\nThe town library will close for renovation from 3 March to 28 April. During the closure, members can still borrow books from the mobile library, which will visit the market square every Tuesday and Friday from 10 am to 4 pm. Books already on loan are automatically extended until 15 May, so nobody will be charged a late fee during the closure. The renovation adds a children's reading room, twelve new study desks with power sockets, a step-free entrance on Mill Street, and faster wireless internet throughout the building. The council says the work is paid for by a regional grant and will not change membership fees. When the library reopens, it will also stay open until 8 pm on Thursdays. Volunteers who want to help move books back onto the shelves in the last week of April can sign up at the front desk of the mobile library or by phone. The library asks members to return any books they no longer need before the closure, to make the move easier."
+      ]
+    },
+    {
+      "id": "long-chat",
+      "model": "chat",
+      "turns": [
+        "I am planning a five-day trip to Lisbon. Describe day one in about 250 words.",
+        "Now describe day two in about 250 words.",
+        "Now day three, in about 250 words.",
+        "Now day four, in about 250 words.",
+        "Now day five, in about 250 words.",
+        "Write a packing list for the trip, about 250 words.",
+        "Suggest a daily budget for the trip, about 250 words.",
+        "Teach me twenty useful Portuguese phrases for the trip.",
+        "What did you suggest for breakfast on day one?"
+      ]
+    },
+    {
+      "id": "math",
+      "model": "thinking",
+      "cold": true,
+      "turns": ["What is 17 * 23? Answer with the number."]
+    },
+    {
+      "id": "train",
+      "model": "thinking",
+      "turns": [
+        "A train leaves at 9:40 and the trip takes 2 hours and 35 minutes. When does it arrive?"
+      ]
+    }
+  ]
+}

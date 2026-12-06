@@ -64,13 +64,26 @@ export function classifyHttpFailure(status: number, body: string, model: string)
   );
 }
 
-/** The stream broke after it started. Whatever arrived is saved by the caller. */
-export function classifyStreamFailure(err: unknown): ProviderError {
-  if (err instanceof ProviderError) return err;
-  return new ProviderError(
+/** The answer ended early: the connection broke, Ollama reported an error, or the end was missing. */
+export const modelStopped = (detail?: string) =>
+  new ProviderError(
     'model_stopped',
     'The model stopped unexpectedly.',
     'Try again. If it keeps happening, restart Ollama.',
-    (err as Error)?.message,
+    detail,
   );
+
+/** Ollama sent something that is not a chat stream line. Failing beats skipping text silently. */
+export const unreadableReply = (detail: string) =>
+  new ProviderError(
+    'provider_error',
+    "Ollama sent a reply the assistant couldn't read.",
+    'Update Ollama, then try again.',
+    detail,
+  );
+
+/** The stream broke after it started. Whatever arrived is saved by the caller. */
+export function classifyStreamFailure(err: unknown): ProviderError {
+  if (err instanceof ProviderError) return err;
+  return modelStopped((err as Error)?.message);
 }

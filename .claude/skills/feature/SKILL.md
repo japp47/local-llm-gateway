@@ -82,7 +82,8 @@ open questions. **Stop until the owner approves.** Record approval and any chang
 
 ## Step 5: Build (you, not a subagent)
 
-Follow the `backend-production` skill (Phase 2 and 3) task by task, in plan order:
+Follow the `backend-production` skill (Phase 2 and 3), and `frontend-production` for
+`web/` changes, task by task, in plan order:
 - After each task: typecheck and the relevant tests; keep the suites green.
 - Tick tasks in `plan.md` as they land; add a "Build notes" section for anything that
   turned out different from the plan, and why.

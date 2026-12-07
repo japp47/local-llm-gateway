@@ -10,7 +10,7 @@ describe('React effects', () => {
   it('never return a value by accident (block bodies only)', () => {
     const dir = import.meta.dirname;
     const offenders = readdirSync(dir)
-      .filter((f) => f.endsWith('.tsx'))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f)) // hooks live in .ts too
       .flatMap((f) =>
         readFileSync(join(dir, f), 'utf8')
           .split('\n')

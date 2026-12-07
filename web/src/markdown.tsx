@@ -88,6 +88,40 @@ export function renderInline(text: string): ReactNode[] {
   return out;
 }
 
+/** The same inline parts as renderInline, as plain words: what the text says, without marks. */
+function inlineText(text: string): string {
+  return text.replace(INLINE, (tok) => {
+    if (tok.startsWith('`')) return tok.slice(1, -1);
+    if (tok.startsWith('**')) return tok.slice(2, -2);
+    const [, label, href] = LINK.exec(tok)!;
+    return `${label} (${href})`;
+  });
+}
+
+/**
+ * The answer as plain text, one block or list item per line: announced once to screen
+ * readers when the answer is ready (the growing text itself is never live).
+ */
+export function plainText(text: string): string {
+  return parseBlocks(text)
+    .flatMap((b) => {
+      switch (b.kind) {
+        case 'code':
+          return [b.text];
+        case 'heading':
+          return [inlineText(b.text)];
+        case 'list':
+          return b.items.map(inlineText);
+        case 'paragraph':
+          return [b.lines.map(inlineText).join(' ')];
+      }
+    })
+    .join('\n');
+}
+
+/** Markdown `#` is h2 (the chat title is the page's h1); `###` and deeper are h4. */
+const headingTag = (level: number) => (level <= 1 ? 'h2' : level === 2 ? 'h3' : 'h4');
+
 export function Markdown({ text }: { text: string }) {
   return (
     <>
@@ -95,16 +129,23 @@ export function Markdown({ text }: { text: string }) {
         switch (b.kind) {
           case 'code':
             return (
-              <pre key={i} className="code" data-lang={b.lang || undefined}>
+              // Focusable so a block that scrolls sideways can be scrolled with the arrow keys
+              // (design point 3 in the plan: every block, measured or not).
+              <pre
+                key={i}
+                className="code"
+                data-lang={b.lang || undefined}
+                tabIndex={0}
+                role="region"
+                aria-label={b.lang ? `Code, ${b.lang}` : 'Code'}
+              >
                 <code>{b.text}</code>
               </pre>
             );
-          case 'heading':
-            return (
-              <p key={i} className={`heading h${Math.min(b.level, 3)}`}>
-                {renderInline(b.text)}
-              </p>
-            );
+          case 'heading': {
+            const Heading = headingTag(b.level);
+            return <Heading key={i}>{renderInline(b.text)}</Heading>;
+          }
           case 'list': {
             const items = b.items.map((it, j) => <li key={j}>{renderInline(it)}</li>);
             return b.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;

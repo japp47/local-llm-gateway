@@ -1,3 +1,5 @@
+import { CloseIcon } from './icons';
+
 export interface Problem {
   message: string;
   hint?: string;
@@ -16,8 +18,13 @@ export function Banner({ problem, onClose }: { problem: Problem; onClose(): void
         <strong>{problem.message}</strong>
         {problem.hint && <div className="hint">{problem.hint}</div>}
       </div>
-      <button type="button" className="ghost" onClick={onClose} aria-label="Dismiss">
-        ×
+      <button
+        type="button"
+        className="ghost icon-button small-action"
+        onClick={onClose}
+        aria-label="Dismiss"
+      >
+        <CloseIcon />
       </button>
     </div>
   );

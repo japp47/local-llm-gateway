@@ -33,11 +33,22 @@ export function tone(r: Receipt): Tone {
 const cloudName = (host: string) =>
   host === 'ollama.com' ? "Ollama's servers (ollama.com)" : host;
 
-/** The one line under an answer. */
+/** The drawn icon before the line: where it was answered, not how safe (design 4.10). */
+export type ReceiptIcon = 'computer' | 'home' | 'globe';
+
+export function receiptIcon(r: Receipt): ReceiptIcon {
+  const t = tone(r);
+  return t === 'private' ? 'computer' : t === 'network' ? 'home' : 'globe';
+}
+
+/**
+ * The one line under an answer. No emoji: the icon is drawn next to it, and a lock would
+ * suggest encryption, which the receipt does not check.
+ */
 export function receiptLine(r: Receipt, v: Viewer): string {
-  if (r.where === 'this_computer') return `🔒 On ${box(r, v)} · ${r.model}`;
-  if (r.where === 'your_network') return `🔒 On ${r.host} (your network) · ${r.model}`;
-  return `⚠ Sent to ${r.host} · ${r.model}`;
+  if (r.where === 'this_computer') return `On ${box(r, v)} · ${r.model}`;
+  if (r.where === 'your_network') return `On ${r.host} (your network) · ${r.model}`;
+  return `Sent to ${r.host} · ${r.model}`;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

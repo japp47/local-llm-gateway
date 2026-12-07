@@ -192,6 +192,12 @@ What exists:
 test/skills/                       diff-guard and compare-results tests (in npm test, so CI runs them)
 ```
 
+Added later (web-design-refresh, 2026-12-06): `.claude/skills/frontend-production/` for
+anything a person sees on the web page (SKILL.md, `references/hand-checks.md`,
+`scripts/check-styles.mjs` and `scripts/check-built-page.mjs`, tested in `test/skills/`). Its
+built-page check runs as the `page` gate of `quality-gates.sh verify` (a Vite build into a
+temp folder) and as a CI step after the build.
+
 Differences from the plan, and why:
 - The reviewer has no Write tool. It returns its report and the manager saves `review.md`,
   so the reviewer cannot change anything, files included. Its Bash use is limited by its

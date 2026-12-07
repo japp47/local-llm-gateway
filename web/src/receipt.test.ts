@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  receiptIcon,
   receiptLine,
   receiptRows,
   receiptText,
@@ -26,19 +27,27 @@ const onPhone = viewerFromLocation('192.168.1.5');
 const time = () => '27 Nov 2026, 15:30';
 
 describe('privacy receipt text', () => {
-  it('one line: named from where the reader is', () => {
-    expect(receiptLine(base, onMac)).toBe('🔒 On this computer · llama3.2:3b');
-    expect(receiptLine(base, onPhone)).toBe('🔒 On your computer · llama3.2:3b');
+  // Design 4.10: the emoji (lock, warning sign) left the words; a drawn icon shows where. A lock
+  // suggested encryption, which the receipt does not check.
+  it('one line: named from where the reader is, no emoji', () => {
+    expect(receiptLine(base, onMac)).toBe('On this computer · llama3.2:3b');
+    expect(receiptLine(base, onPhone)).toBe('On your computer · llama3.2:3b');
     expect(receiptLine({ ...base, savedOn: 'server' }, onPhone)).toBe(
-      "🔒 On the assistant's server · llama3.2:3b",
+      "On the assistant's server · llama3.2:3b",
     );
     expect(receiptLine({ ...base, where: 'your_network', host: 'gpu-box.local' }, onMac)).toBe(
-      '🔒 On gpu-box.local (your network) · llama3.2:3b',
+      'On gpu-box.local (your network) · llama3.2:3b',
     );
     expect(
       receiptLine({ ...base, where: 'internet', host: 'ollama.com', model: 'gemma4:cloud' }, onMac),
-    ).toBe('⚠ Sent to ollama.com · gemma4:cloud');
+    ).toBe('Sent to ollama.com · gemma4:cloud');
     expect(tone({ ...base, where: 'internet' })).toBe('internet');
+  });
+
+  it('icon: where it was answered', () => {
+    expect(receiptIcon(base)).toBe('computer');
+    expect(receiptIcon({ ...base, where: 'your_network' })).toBe('home');
+    expect(receiptIcon({ ...base, where: 'internet' })).toBe('globe');
   });
 
   it('details: only what was recorded, in plain words', () => {

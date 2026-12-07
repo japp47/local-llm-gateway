@@ -36,6 +36,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+      - name: Built web page (nothing from the internet, theme boot first, font budget and licences)
+        run: node .claude/skills/frontend-production/scripts/check-built-page.mjs dist/web
       - name: CLI install, typecheck and tests
         working-directory: cli
         run: |

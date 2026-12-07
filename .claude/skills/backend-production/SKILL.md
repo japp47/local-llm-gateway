@@ -32,7 +32,7 @@ Scripts (run from the repo root):
 | Command | Does |
 |---|---|
 | `bash .claude/skills/backend-production/scripts/quality-gates.sh baseline` | before editing: record typecheck errors and test results |
-| `bash .claude/skills/backend-production/scripts/quality-gates.sh verify` | after editing: typecheck, unit (root + `cli/`), integration on Postgres and SQLite, OpenAPI freshness, Drizzle drift, diff guard, comparison with the baseline |
+| `bash .claude/skills/backend-production/scripts/quality-gates.sh verify` | after editing: typecheck, unit (root + `cli/`), integration on Postgres and SQLite, OpenAPI freshness, Drizzle drift, the built web page, diff guard, comparison with the baseline |
 | `node .claude/skills/backend-production/scripts/diff-guard.mjs` | scan only the added lines for risky patterns |
 
 `QG_FAST=1` runs typecheck, unit tests, the format check and the diff guard only (while

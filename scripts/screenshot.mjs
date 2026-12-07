@@ -187,6 +187,10 @@ async function main() {
     chrome = startChrome(join(workDir, 'chrome'));
     page = await connectToPage();
     await page.send('Emulation.setDeviceMetricsOverride', VIEWPORT);
+    // The light theme, whatever this computer uses: the page follows the device by default.
+    await page.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: 'light' }],
+    });
     await page.send('Page.navigate', { url: await oneTimeSignInLink(apiKey) });
 
     await page.waitForSelector('.conv');
@@ -194,6 +198,14 @@ async function main() {
     await page.waitForSelector('.receipt-line');
     await page.click('.receipt-line');
     await page.waitForSelector('.receipt-details');
+    await page.send('Runtime.evaluate', {
+      expression: 'document.fonts.ready.then(() => true)', // the bundled fonts, not a fallback
+      awaitPromise: true,
+    });
+    // The whole receipt card in view, down to "Saved" (the README's alt text names it).
+    await page.send('Runtime.evaluate', {
+      expression: "document.querySelector('.messages').scrollTop = 1e6",
+    });
     await sleep(500); // let the layout settle
 
     const { data } = await page.send('Page.captureScreenshot', { format: 'png' });

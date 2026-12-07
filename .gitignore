@@ -2,3 +2,8 @@ node_modules
 dist
 .env
 .DS_Store
+
+# Throwaway screenshots from the web-design-refresh browser checks (the scripts stay)
+spikes/web-design-refresh/look/
+spikes/web-design-refresh/*.png
+spikes/web-design-refresh/results.json

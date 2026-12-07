@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+- **A calmer, easier-to-read chat page.** New fonts (Literata for headings and titles,
+  Atkinson Hyperlegible Next for answers and everything else), bundled with the assistant so the page
+  still loads nothing from the internet. Answers sit in one reading column; the message box
+  is one box with the model picker and a round Send inside it.
+- **Light, Dark or System**, from three icons in the sidebar. The choice is kept in that
+  browser only; System follows the device.
+- **You can tell it's working.** Under a new answer: "Waiting for the answer to start…",
+  a seconds counter from 3 s, a hint from 10 s that a first answer can take longer, then
+  "Writing…".
+- **Reading earlier messages while an answer arrives** no longer pulls you to the bottom;
+  "Jump to latest" takes you back.
+- **The receipt line** has an icon for where the answer was made (no lock emoji: the
+  receipt does not check encryption), its own row with "Branch from here" always visible
+  (under answers), and a "Privacy receipt" card.
+- **Accessibility:** a skip link to the message box; screen readers hear an answer once,
+  when it is ready, not word by word; the phone drawer and the Phones & devices dialog keep
+  focus inside and return it; real headings in answers; code blocks reachable by keyboard;
+  stronger borders with Increase contrast; no motion with Reduce motion; 44px targets on
+  phones.
+- **Fixed:** a connection that dropped in the middle of an answer was treated as "not sent",
+  so the text went back in the box and sending it again saved the question twice. Now the
+  page says the assistant can't be reached and leaves the text out.
+- **Fixed:** after Stop, the part of the answer saved by the assistant now shows at once
+  (it used to appear only after reopening the chat). The first message of a new chat no
+  longer loses focus or the status line.
+- Clearer words: loading, empty and failed states for the list, "Opening…", notes under
+  cut-off or failed answers that say what to do, and a signed-out page that says where to
+  sign in.
+- For contributors: a `frontend-production` skill with two checks (`check-styles.mjs`:
+  colour contrast, tokens, font sizes; `check-built-page.mjs`: no outside URLs or inline
+  code, font budget, licences), run as a new `page` gate in `quality-gates.sh verify` and
+  in CI.
+
 ## 0.5.0 (2026-12-06)
 
 - **The memory-size setting now reaches Ollama.** The assistant talks to Ollama's own chat

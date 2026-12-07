@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDownIcon, ComputerIcon, GlobeIcon, HomeIcon } from './icons';
 import {
+  receiptIcon,
   receiptLine,
   receiptRows,
   receiptText,
@@ -36,11 +38,17 @@ async function copy(text: string): Promise<boolean> {
   }
 }
 
-/** The privacy receipt under an answer: one line; tap for the details and Copy receipt. */
-export function ReceiptLine({ receipt }: { receipt: Receipt }) {
+const ICON = { computer: ComputerIcon, home: HomeIcon, globe: GlobeIcon };
+
+/**
+ * The answer's footer row (design 4.10): the receipt line at the start, `end` (Branch) at the
+ * end; tap the line for the receipt card below the row, with Copy receipt.
+ */
+export function ReceiptLine({ receipt, end }: { receipt: Receipt; end?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const viewer = viewerFromLocation(location.hostname);
+  const Icon = ICON[receiptIcon(receipt)];
 
   const onCopy = async () => {
     setCopied((await copy(receiptText(receipt, viewer))) ? 'yes' : 'no');
@@ -49,16 +57,22 @@ export function ReceiptLine({ receipt }: { receipt: Receipt }) {
 
   return (
     <div className={`receipt ${tone(receipt)}`}>
-      <button
-        type="button"
-        className="receipt-line"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {receiptLine(receipt, viewer)}
-      </button>
+      <div className="answer-footer">
+        <button
+          type="button"
+          className="receipt-line"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <Icon className="where" />
+          <span>{receiptLine(receipt, viewer)}</span>
+          <ChevronDownIcon className={open ? 'chevron open' : 'chevron'} />
+        </button>
+        {end}
+      </div>
       {open && (
         <div className="receipt-details">
+          <p className="receipt-title">Privacy receipt</p>
           <dl>
             {receiptRows(receipt, viewer).map(([k, v]) => (
               <div key={k}>

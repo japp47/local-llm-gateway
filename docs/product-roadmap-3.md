@@ -338,6 +338,8 @@ None of these depend on the wedge decision, so they don't wait for it:
      CONTRIBUTING, issue templates, SECURITY.md, then a PR to Ollama's Community
      Integrations list.
    - F1 `native-chat-api`: native `/api/chat`, set `num_ctx` (closes a known limitation).
+   - web-design-refresh (built 2026-12-07, `docs/specs/web-design-refresh/`): the chat
+     page's look, fonts, theme switch, accessibility and three behaviour fixes.
    - F2 `session-recovery` (section 2.2).
    - F3 `receipts-for-every-app`: `/v1/chat/completions` through the provider layer, with
      a generation row and a receipt per call.

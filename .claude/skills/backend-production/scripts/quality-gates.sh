@@ -7,7 +7,8 @@
 #
 # Gates: typecheck (root + cli), unit (root), cli (cli/ tests), int (Postgres), sqlite
 # (the same suite on SQLite), openapi (docs/openapi.json up to date), drift (Drizzle schema
-# vs migrations, both dialects), format (Prettier, whole repo), diffguard (risky added lines).
+# vs migrations, both dialects), page (the built web page passes the frontend-production
+# check-built-page), format (Prettier, whole repo), diffguard (risky added lines).
 #
 # Env:
 #   QG_FAST=1                 only typecheck, unit, cli, format, diffguard (while iterating)
@@ -25,7 +26,7 @@ export LC_ALL=C
 
 MODE="${1:-}"
 if [[ "$MODE" != "baseline" && "$MODE" != "verify" ]]; then
-  sed -n '2,22p' "$0"
+  sed -n '2,23p' "$0"
   exit 2
 fi
 
@@ -186,6 +187,26 @@ else
   rm -rf "$TMP"
   if (( ${#DRIFT[@]} )); then record drift FAIL "${DRIFT[*]}; run npm run db:generate"
   else record drift PASS "both schemas match their migrations"; fi
+fi
+
+# 4b. page: build the web page into a temporary folder and run the frontend-production check
+# (nothing from another host, no inline code, theme boot script first, font budget, licences)
+if skip page; then record page SKIPPED "QG_SKIP"
+elif fast_only; then record page SKIPPED "QG_FAST"
+else
+  TMP="$(mktemp -d "${TMPDIR:-/tmp}/qg-page.XXXXXX")"
+  if ! npx vite build --config web/vite.config.ts --outDir "$TMP/web" --emptyOutDir --logLevel error >"$TMP/build.log" 2>&1; then
+    record page FAIL "vite build failed: $(grep -v '^\s*$' "$TMP/build.log" | tail -n 1)"
+  else
+    echo "== page"
+    node .claude/skills/frontend-production/scripts/check-built-page.mjs "$TMP/web"; prc=$?
+    case $prc in
+      0) record page PASS "built page: nothing from another host, theme boot first, fonts in budget, licences" ;;
+      1) record page FAIL "findings listed above" ;;
+      *) record page FAIL "check-built-page could not run (exit $prc)" ;;
+    esac
+  fi
+  rm -rf "$TMP"
 fi
 
 # 5. format: the repo follows .prettierrc.json; `npm run format` fixes what this finds

@@ -77,11 +77,16 @@ To try it without installing: `npx local-llm-gateway` starts the assistant, and
 
 ## The privacy receipt
 
-Under every answer is one line, for example `🔒 On this computer · llama3.2:3b`. Open it to
+Under every answer is one line, for example `On this computer · llama3.2:3b`, with an icon
+for where the answer was made (this computer, your home network, or the internet). Open it to
 see where the answer was made, which model file, what was sent (this question and earlier
 messages from the same chat, nothing else), which device asked, and where it is saved.
 **Copy receipt** gives the same as text. `llm chat` prints it after each answer, and the API
 returns it with every message.
+
+The chat page itself loads nothing from the internet: its fonts (Literata and Atkinson
+Hyperlegible Next, under the SIL Open Font License 1.1) are bundled and served by the
+assistant, and a test checks the built page for outside addresses.
 
 The receipt only states what the assistant checked itself. Ollama's cloud models (names
 ending in `:cloud`) send your message to ollama.com, so they are **blocked** unless you start

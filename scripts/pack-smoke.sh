@@ -72,9 +72,20 @@ ok "/openapi.json served"
 step "The web page and browser sign-in"
 page_headers=$(curl -sf -D - -o "$WORK/page.html" "$LLM_BASE_URL/")
 echo "$page_headers" | grep -qi "content-security-policy: default-src 'self'; script-src 'self'" || fail "the page has a strict Content-Security-Policy"
-asset=$(grep -o '/assets/[^"]*\.js' "$WORK/page.html" | head -1)
+# The app is the module script; the first .js in the page is the theme boot script.
+asset=$(grep -o '<script type="module"[^>]*>' "$WORK/page.html" | grep -o '/assets/[^"]*\.js' | head -1)
 [ -n "$asset" ] && curl -sf -o /dev/null "$LLM_BASE_URL$asset" || fail "the page's script loads"
-ok "the page and its files are served, with a strict Content-Security-Policy"
+boot=$(grep -o '/assets/theme-boot-[^"]*\.js' "$WORK/page.html" | head -1)
+[ -n "$boot" ] && curl -sf -o /dev/null "$LLM_BASE_URL$boot" || fail "the theme boot script loads"
+font=$(grep -o '/assets/[^"]*\.woff2' "$WORK/page.html" | head -1)
+font_headers=$(curl -sf -D - -o /dev/null "$LLM_BASE_URL$font") || fail "a preloaded font loads"
+echo "$font_headers" | grep -qi "content-type: font/woff2" && echo "$font_headers" | grep -qi "immutable" ||
+  fail "fonts are served as font/woff2 and cached for good"
+ok "the page and its files (script, theme boot, fonts) are served, with a strict Content-Security-Policy"
+INSTALLED_WEB="$WORK/prefix/lib/node_modules/local-llm-gateway/dist/web"
+node .claude/skills/frontend-production/scripts/check-built-page.mjs "$INSTALLED_WEB" >"$WORK/page-check.log" ||
+  { sed 's/^/    /' "$WORK/page-check.log"; fail "the installed page passes check-built-page"; }
+ok "the installed page: nothing from the internet, fonts within budget, font licences included"
 code=$("$LLM" open --print | grep -o 'code=[^ ]*' | cut -d= -f2)
 [ -n "$code" ] || fail "llm open --print gives a sign-in link"
 curl -sf -c "$WORK/jar" -o /dev/null -X POST -H "origin: $LLM_BASE_URL" -H 'content-type: application/json' \

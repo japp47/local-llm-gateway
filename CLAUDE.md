@@ -213,7 +213,8 @@ Phases:
   access v1 (done, 0.3.0; real-phone/Tailscale check pending), privacy receipt (done,
   0.4.0, `docs/specs/privacy-receipt.md`). Next (2026-12-05, in order): F0 release-ready
   (publish 0.4.0, short README, repo files), F1 `native-chat-api` (built 2026-12-06,
-  `docs/specs/native-chat-api/`), F2 `session-recovery`,
+  `docs/specs/native-chat-api/`), web-design-refresh (built 2026-12-07,
+  `docs/specs/web-design-refresh/`), F2 `session-recovery`,
   F3 `receipts-for-every-app`, F4 `privacy-center`; F5 `mcp-server` after F3. 1a single-user engine: SQLite (better-sqlite3, decided by spike) and in-process rate
   limiting instead of Postgres/Redis, zero-config first run, model auto-picked by RAM,
   `llm doctor` diagnostics, tested `llm backup`/`llm restore`, OpenAPI from zod schemas,

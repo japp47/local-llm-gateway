@@ -1,0 +1,478 @@
+/* Chat: messages, answer formatting, notes, Branch, composer, receipt line and card. */
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.welcome {
+  margin: auto;
+  text-align: center;
+}
+.welcome p {
+  margin: 0;
+}
+/* Empty chat (design 4.7): a short serif line, then today's sentence in muted Meta */
+.welcome-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-empty);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+.welcome-title + .muted {
+  font-size: var(--text-meta);
+}
+
+/* One centred reading column for both turns (design 4.7) */
+.msg {
+  max-width: var(--measure);
+  width: 100%;
+  margin: 0 auto;
+}
+.msg .who {
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-muted);
+  margin-bottom: var(--space-1);
+}
+.msg .body {
+  font-size: var(--text-reading);
+  line-height: 1.6;
+}
+.msg.user .body {
+  background: var(--color-user);
+  border: var(--edge-more);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+}
+.msg .plain {
+  white-space: pre-wrap;
+}
+
+/* Answer formatting (design 2), sizes in em of the reading text */
+.msg .body > :first-child {
+  margin-top: 0;
+}
+.msg .body > :last-child {
+  margin-bottom: 0;
+}
+.msg .body p {
+  margin: 0 0 1em;
+}
+/* Answer headings: markdown # is h2 (the chat title is the h1), ## h3, ### and deeper h4. */
+.msg .body h2,
+.msg .body h3,
+.msg .body h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.msg .body h2 {
+  font-size: 1.375em;
+  margin: 1.4em 0 0.4em;
+}
+.msg .body h3 {
+  font-size: 1.1875em;
+  margin: 1.25em 0 0.35em;
+}
+.msg .body h4 {
+  font-size: 1.0625em;
+  margin: 1.1em 0 0.3em;
+}
+.msg .body ul,
+.msg .body ol {
+  margin: 0 0 1em;
+  padding-inline-start: 1.5em;
+}
+.msg .body li + li {
+  margin-top: 0.375em;
+}
+.msg .body strong {
+  font-weight: 700;
+}
+pre.code {
+  background: var(--color-code);
+  border: var(--edge-more);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  margin: 0 0 1em;
+  font-size: 0.875em;
+  line-height: 1.5;
+}
+pre.code code {
+  font-size: 1em;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+:not(pre) > code {
+  background: var(--color-code);
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+}
+.link-text {
+  text-decoration: underline dotted var(--color-muted);
+  text-underline-offset: 0.15em;
+}
+
+/* Notes on answers that did not finish: upright, muted, set off by a rule (design 4.7) */
+.msg .note {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-muted);
+  margin-top: var(--space-2);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--color-field-border);
+}
+
+/* Status line under the answer being written (design 4.8): muted, with an accent dot that
+   pulses only when motion is welcome and contrast is not raised (below). */
+.status {
+  margin-top: var(--space-2);
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+.status p {
+  margin: 0;
+}
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+.status-hint {
+  margin-top: var(--space-1);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) {
+  .dot {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+/* Keyboard hint under the box: rendered only where a keyboard is likely (design 4.11) */
+.composer-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+/* Answer footer row (design 4.10): receipt line at the start, Branch at the end; wraps on a
+   phone or when they do not fit, Branch then on its own line at the end. */
+.answer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Branch: always visible (no hover-only actions); dimmed, not hidden, during an answer */
+.msg .branch {
+  min-height: var(--control-small);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  color: var(--color-muted);
+  padding: var(--space-1) var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* The list is focused by "Jump to latest": keep its ring inside the scrolling box */
+.messages:focus-visible {
+  outline-offset: calc(-1 * var(--ring-width));
+}
+
+/* "Jump to latest" (design 4.9): centred just above the composer, over the end of the list,
+   never over the composer. The wrapper takes no room. */
+.jump-wrap {
+  position: relative;
+  height: 0;
+}
+button.jump {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-small);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+button.jump .icon {
+  width: 1em;
+  height: 1em;
+}
+
+/* "Not sent" above the box: always in the page (a live region), takes no room while empty */
+.not-sent {
+  margin: 0;
+}
+.not-sent:not(:empty) {
+  margin-bottom: var(--space-2);
+}
+
+/* Composer (design 4.11, owner's look 2026-12-06): one box as wide as the reading column; the
+   field on top, then a row with the model picker and a round Send / Stop at the end. */
+.composer {
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  max-width: calc(var(--measure) + 2 * var(--space-5));
+  width: 100%;
+  margin: 0 auto;
+}
+.composer-box {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: transparent;
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  line-height: 1.5;
+  min-height: calc(3lh + var(--space-3) + var(--space-1));
+  max-height: 40vh;
+}
+/* Grows with the text up to the max height, then scrolls (where the browser supports it;
+   elsewhere it stays at three lines and scrolls). */
+@supports (field-sizing: content) {
+  .composer textarea {
+    field-sizing: content;
+  }
+}
+/* The ring goes around the whole box, not just the text area inside it. */
+@supports selector(:has(*)) {
+  .composer textarea:focus-visible {
+    outline: none;
+  }
+  .composer-box:has(textarea:focus-visible) {
+    outline: var(--ring-width) solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+.composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
+}
+.composer-model {
+  min-width: 0;
+}
+button.send-button {
+  flex: none;
+  border-radius: var(--radius-pill);
+  min-width: var(--control);
+}
+
+/* The model picker: the browser's own select drawn as a quiet pill, with a drawn chevron. */
+.model {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+.select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+select.model {
+  appearance: none;
+  max-width: 100%;
+  min-height: var(--control-small);
+  padding: var(--space-1) 1.75rem var(--space-1) var(--space-2);
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select.model:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+select.model:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.select-wrap .icon {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  inset-inline-end: var(--space-2);
+  width: 1em;
+  height: 1em;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+/* Laptops on browsers with the stylable select (Chrome 135+, Safari 27+): the open list matches
+   the page. Phones keep their own picker; other browsers get the normal list. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    select.model,
+    select.model::picker(select) {
+      appearance: base-select;
+    }
+    select.model::picker-icon {
+      display: none;
+    }
+    select.model::picker(select) {
+      margin-block: var(--space-1);
+      padding: var(--space-1);
+      border: 1px solid var(--color-field-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      color: var(--color-text);
+      box-shadow: var(--shadow-raised);
+    }
+    select.model option {
+      min-height: var(--control-small);
+      padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      gap: var(--space-2);
+    }
+    select.model option:hover,
+    select.model option:focus-visible {
+      background: var(--color-hover);
+      outline-offset: -2px;
+    }
+    select.model option:checked {
+      font-weight: 600;
+    }
+  }
+}
+
+/* Privacy receipt under an answer (design 4.10) */
+.receipt {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+}
+.receipt-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-small);
+  border-color: transparent;
+  background: transparent;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-muted);
+  font-weight: 400;
+  text-align: start;
+}
+.receipt-line .icon {
+  width: 1em;
+  height: 1em;
+}
+.chevron.open {
+  transform: rotate(180deg);
+}
+/* Sent over the internet: the line (icon and words) in the warning text colour */
+.receipt.internet .receipt-line {
+  color: var(--color-warn-text);
+}
+.receipt-details {
+  max-width: var(--measure);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-1);
+  background: var(--color-surface);
+}
+.receipt-title {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+.receipt-details dl {
+  margin: 0 0 var(--space-2);
+}
+.receipt-details dl > div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: var(--space-2);
+  padding: 0.2rem 0;
+}
+.receipt-details dt {
+  color: var(--color-muted);
+}
+.receipt-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 45em) {
+  .messages {
+    padding: var(--space-4);
+  }
+  .msg .branch,
+  .receipt-line {
+    min-height: var(--control-touch);
+  }
+  .composer {
+    padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  }
+  /* iOS zooms into fields with text under 16px; two lines to start on a phone */
+  .composer textarea {
+    font-size: max(1rem, 16px);
+    min-height: calc(2lh + var(--space-3) + var(--space-1));
+  }
+  select.model {
+    min-height: var(--control-touch);
+  }
+  button.send-button {
+    min-width: var(--control-touch);
+  }
+  button.jump {
+    min-height: var(--control-touch);
+  }
+  .receipt-details dl > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .receipt-details {
+    border-color: var(--color-field-border);
+  }
+}
+
+@media (forced-colors: active) {
+  .dot {
+    display: none; /* a fill that forced colours would drop; the words carry the state */
+  }
+  .receipt-details {
+    border-color: CanvasText;
+  }
+}

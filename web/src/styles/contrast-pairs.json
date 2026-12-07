@@ -1,0 +1,230 @@
+{
+  "pairs": [
+    {
+      "fg": "text",
+      "bg": "page",
+      "min": 4.5,
+      "where": "answers, titles, empty state"
+    },
+    {
+      "fg": "text",
+      "bg": "sidebar",
+      "min": 4.5,
+      "where": "conversation list, sidebar buttons"
+    },
+    {
+      "fg": "text",
+      "bg": "surface",
+      "min": 4.5,
+      "where": "fields, receipt card, dialog, Stop, Jump to latest"
+    },
+    {
+      "fg": "text",
+      "bg": "user",
+      "min": 4.5,
+      "where": "your messages, info banner"
+    },
+    {
+      "fg": "text",
+      "bg": "hover",
+      "min": 4.5,
+      "where": "hovered rows and buttons"
+    },
+    {
+      "fg": "text",
+      "bg": "selected",
+      "min": 4.5,
+      "where": "open conversation"
+    },
+    {
+      "fg": "text",
+      "bg": "code",
+      "min": 4.5,
+      "where": "code blocks, inline code"
+    },
+    {
+      "fg": "text",
+      "bg": "warn-bg",
+      "min": 4.5,
+      "where": "problem banner message"
+    },
+    {
+      "fg": "muted",
+      "bg": "page",
+      "min": 4.5,
+      "where": "turn labels, receipt line, status line, Branch, notes"
+    },
+    {
+      "fg": "muted",
+      "bg": "sidebar",
+      "min": 4.5,
+      "where": "account email, theme hint, tags"
+    },
+    {
+      "fg": "muted",
+      "bg": "surface",
+      "min": 4.5,
+      "where": "placeholder, receipt labels, dialog small text"
+    },
+    {
+      "fg": "muted",
+      "bg": "user",
+      "min": 4.5,
+      "where": "info banner hint"
+    },
+    {
+      "fg": "muted",
+      "bg": "hover",
+      "min": 4.5,
+      "where": "hovered receipt line, Branch, tag in a hovered row"
+    },
+    {
+      "fg": "muted",
+      "bg": "selected",
+      "min": 4.5,
+      "where": "tag in the open row"
+    },
+    {
+      "fg": "muted",
+      "bg": "code",
+      "min": 4.5,
+      "where": "code language label (reserved)"
+    },
+    {
+      "fg": "muted",
+      "bg": "warn-bg",
+      "min": 4.5,
+      "where": "problem banner hint"
+    },
+    {
+      "fg": "on-accent",
+      "bg": "accent",
+      "min": 4.5,
+      "where": "primary buttons, checked theme option"
+    },
+    {
+      "fg": "on-accent",
+      "bg": "accent-hover",
+      "min": 4.5,
+      "where": "primary button hover"
+    },
+    {
+      "fg": "accent",
+      "bg": "page",
+      "min": 4.5,
+      "where": "accent text (reserved); focus ring and primary fill on the page"
+    },
+    {
+      "fg": "accent",
+      "bg": "surface",
+      "min": 4.5,
+      "where": "accent text (reserved); focus ring in fields and dialog"
+    },
+    {
+      "fg": "danger",
+      "bg": "page",
+      "min": 4.5,
+      "where": "Delete in the header"
+    },
+    {
+      "fg": "danger",
+      "bg": "surface",
+      "min": 4.5,
+      "where": "Remove and error text in the dialog"
+    },
+    {
+      "fg": "danger",
+      "bg": "sidebar",
+      "min": 4.5,
+      "where": "danger text in the sidebar (allowed)"
+    },
+    {
+      "fg": "danger",
+      "bg": "hover",
+      "min": 4.5,
+      "where": "hovered Delete and Remove"
+    },
+    {
+      "fg": "warn-text",
+      "bg": "page",
+      "min": 4.5,
+      "where": "\"Sent to ...\" receipt line"
+    },
+    {
+      "fg": "warn-text",
+      "bg": "hover",
+      "min": 4.5,
+      "where": "hovered \"Sent to ...\" receipt line"
+    },
+    {
+      "fg": "warn-text",
+      "bg": "surface",
+      "min": 4.5,
+      "where": "warning text on a surface (reserved)"
+    },
+    {
+      "fg": "field-border",
+      "bg": "page",
+      "min": 3,
+      "where": "field edges on the page: composer, rename, model picker"
+    },
+    {
+      "fg": "field-border",
+      "bg": "surface",
+      "min": 3,
+      "where": "field edge against its own fill"
+    },
+    {
+      "fg": "field-border",
+      "bg": "sidebar",
+      "min": 3,
+      "where": "theme switch group"
+    },
+    {
+      "fg": "accent",
+      "bg": "sidebar",
+      "min": 3,
+      "where": "focus ring, selected bar, checked theme option in the sidebar"
+    },
+    {
+      "fg": "accent",
+      "bg": "user",
+      "min": 3,
+      "where": "focus ring inside your message and the info banner; info banner bar"
+    },
+    {
+      "fg": "accent",
+      "bg": "selected",
+      "min": 3,
+      "where": "focus ring on the open row; selected bar next to its fill"
+    },
+    {
+      "fg": "accent",
+      "bg": "code",
+      "min": 3,
+      "where": "focus ring on a focused code block"
+    },
+    {
+      "fg": "accent",
+      "bg": "warn-bg",
+      "min": 3,
+      "where": "focus ring on Dismiss in a problem banner"
+    },
+    {
+      "fg": "warn-text",
+      "bg": "warn-bg",
+      "min": 3,
+      "where": "problem banner bar"
+    }
+  ],
+  "decorative": [
+    {
+      "token": "line",
+      "reason": "dividers and outlines that are never the only edge of a control (design 1.1)"
+    },
+    {
+      "token": "scrim",
+      "reason": "dims the page behind the drawer and the dialog; carries no information"
+    }
+  ]
+}

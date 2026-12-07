@@ -201,6 +201,8 @@ cli_features() {
   bold "[$MODE] Web chat: browser sign-in and a streamed answer"
   local out code conv jar="$WORK/jar-$MODE"
   curl -s -D "$HDRS" -o /dev/null "$BASE/"; check "the page has a strict Content-Security-Policy" grep -qi "content-security-policy: default-src 'self'" "$HDRS"
+  local font; font=$(curl -s "$BASE/" | grep -o '/assets/[^"]*\.woff2' | head -1)
+  curl -s -D "$HDRS" -o /dev/null "$BASE$font"; check "the page's fonts come from the gateway (font/woff2)" grep -qi "content-type: font/woff2" "$HDRS"
   cmd "llm open --print"; code=$(node cli/dist/index.js open --print 2>&1 | grep -o 'code=[^ ]*' | cut -d= -f2)
   check "llm open gives a one-time link" test -n "$code"
   out=$(curl -s -c "$jar" -o /dev/null -w '%{http_code}' -X POST -H "origin: $BASE" -H 'content-type: application/json' -d "{\"code\":\"$code\"}" "$BASE/web/session")
@@ -359,6 +361,8 @@ else
     -d '{"content":"Reply with exactly: phone works"}' "$PHONE/v1/conversations/$conv/messages" > "$WORK/phone-sse"
   check "the phone streams a real answer" grep -q '"status":"complete"' "$WORK/phone-sse"
   api GET "/v1/conversations/$conv"; check "the phone's chat is the same on the computer" jqe '.messageCount == 2'
+  font=$(curl -s "$PHONE/" | grep -o '/assets/[^"]*\.woff2' | head -1)
+  curl -s -D "$HDRS" -o /dev/null "$PHONE$font"; check "the phone gets the page's fonts over the Wi-Fi address (font/woff2)" grep -qi "content-type: font/woff2" "$HDRS"
   out=$(curl -s -o /dev/null -w '%{http_code}' "$PHONE/metrics"); check "/metrics from the network -> 404" is "$out" 404
   out=$(node cli/dist/index.js devices 2>&1); check "llm devices lists the iPhone as a paired device" bash -c 'grep -q "iPhone" <<<"$1" && grep -q "paired device" <<<"$1"' _ "$out"
   id=$(curl -s -H "authorization: Bearer $KEY" "$BASE/v1/web/sessions" | jq -r '.data[] | select(.createdFrom == "network") | .id')

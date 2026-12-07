@@ -152,6 +152,7 @@ describe('single-user mode: what the network may reach', () => {
     const { app, deps } = await single();
     expect((await app.inject(fromPhone('/'))).statusCode).toBe(200);
     expect((await app.inject(fromPhone('/assets/app.js'))).statusCode).toBe(200);
+    expect((await app.inject(fromPhone('/assets/fixture.woff2'))).statusCode).toBe(200); // fonts
     expect((await app.inject(fromPhone('/healthz'))).statusCode).toBe(200);
     expect((await app.inject(fromPhone('/v1/me'))).statusCode).toBe(401); // reaches auth: needs a session
     const { headers } = await addUser(deps, 'me@local');

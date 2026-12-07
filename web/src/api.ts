@@ -86,6 +86,8 @@ const json = async <T>(method: string, path: string, body?: unknown): Promise<T>
 };
 
 export interface StreamHandlers {
+  /** The gateway accepted the message (200): from here the question is saved. */
+  onOpen?(): void;
   onDelta(text: string): void;
   onMeta?(meta: MetaEvent): void;
   /** The answer broke after it started; what arrived is saved as `partial`. */
@@ -121,8 +123,10 @@ export const api = {
 
   /**
    * Sends a message and streams the answer. Problems before the answer starts (Ollama not
-   * running, model missing, busy) throw an ApiError and nothing is saved. Aborting `signal`
-   * stops the answer; the gateway keeps what arrived as `partial`.
+   * running, model missing, busy) throw an ApiError before `onOpen` and nothing is saved.
+   * A connection that breaks after `onOpen` throws the "unreachable" ApiError: the question is
+   * saved by then, and so is what arrived (`partial`). Aborting `signal` stops the answer and
+   * rejects with an AbortError; the gateway keeps what arrived as `partial`.
    */
   async send(
     id: string,
@@ -136,10 +140,18 @@ export const api = {
       { content, ...(opts.model ? { model: opts.model } : {}) },
       opts.signal,
     );
+    on.onOpen?.();
     const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
     const parser = new SseParser();
     for (;;) {
-      const { value, done } = await reader.read();
+      let chunk: ReadableStreamReadResult<string>;
+      try {
+        chunk = await reader.read();
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') throw err;
+        throw unreachable(); // phone left the Wi-Fi, gateway stopped: same words as before a send
+      }
+      const { value, done } = chunk;
       if (done) break;
       for (const e of parser.push(value)) {
         if (e.event === 'delta') on.onDelta(String(e.data.text ?? ''));
